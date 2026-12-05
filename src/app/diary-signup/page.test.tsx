@@ -4,7 +4,7 @@ import Page, { metadata } from "./page";
 
 it("дневник сохраняет текст эталона и два пустых согласия", () => {
   render(<Page />);
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Земля и забота — всё, что нужно");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Дневник растения");
   expect(screen.getByRole("textbox", { name: "Твоя почта" })).toHaveAttribute("type", "email");
   const consents = screen.getAllByRole("checkbox");
   expect(consents).toHaveLength(2);

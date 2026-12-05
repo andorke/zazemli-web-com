@@ -24,7 +24,7 @@ describe("/terms — роут условий использования", () => 
 
   it("8 h2-разделов дословно и по порядку, с номерами", () => {
     const { container } = render(<TermsPage />);
-    const h2 = [...container.querySelectorAll("h2")].map((el) => el.textContent);
+    const h2 = [...container.querySelectorAll("#main h2")].map((el) => el.textContent);
     expect(h2).toEqual(
       terms.sections.map((section, i) => `${i + 1}. ${section.title}`),
     );

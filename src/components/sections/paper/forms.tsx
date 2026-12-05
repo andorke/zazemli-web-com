@@ -13,9 +13,10 @@ import copy from "@/content/paper/launch-copy.json";
 import { useLocalPreview } from "./cookie";
 import { JourneyLink } from "./journey-link";
 import { startPaperTransition } from "./motion";
-import type { Format } from "@/content/paper/catalog";
+import type { Format, PlantSlug } from "@/content/paper/catalog";
 
 type Purpose = "diary" | "waitlist";
+type ProductInterest = { slug: PlantSlug; format: Format; gen: string };
 type FormError = "network_error" | "server_error" | "email_unconfigured";
 type Saved = {
   saved: true;
@@ -73,11 +74,13 @@ function errorMessage(error: unknown) {
 export function EmailForm({
   purpose,
   plant,
+  product,
   onClose,
   onResultTitle,
 }: {
   purpose: Purpose;
   plant?: PlantRequest;
+  product?: ProductInterest;
   onClose?: () => void;
   onResultTitle?: (id: string) => void;
 }) {
@@ -86,10 +89,20 @@ export function EmailForm({
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<Saved | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [receiptClosed, setReceiptClosed] = useState(false);
+  const confirmation = useRef<HTMLDialogElement>(null);
+  const receipt = useRef<HTMLDialogElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
-  const titleId = `result-title-${purpose}`;
+  const formId = product ? "product" : purpose;
+  const titleId = `result-title-${formId}`;
   const isDiary = purpose === "diary";
+  const showReceipt = isDiary && result && !receiptClosed;
+  const productText = (template: string) => product
+    ? template.replaceAll("{product}", product.format === "box" ? "бокс" : "грунт").replaceAll("{gen}", product.gen)
+    : template;
+  const productName = product && `${product.format === "box" ? "Бокс" : "Грунт"} для ${product.gen}`;
   const pdn = "политики конфиденциальности";
   const [consentBefore, consentAfter] = copy.consents.pdn.split(pdn);
   const consentPdn = (
@@ -100,14 +113,39 @@ export function EmailForm({
     </Consent>
   );
   const consentMail = (
-    <Consent name="consent_mail">{copy.consents[purpose]}</Consent>
+    <Consent name="consent_mail">
+      {product
+        ? productText(copy.consents.product_waitlist)
+        : copy.consents[purpose]}
+    </Consent>
   );
 
   useEffect(() => {
     if (!result) return;
+    if (showReceipt) {
+      if (receipt.current && !receipt.current.open) receipt.current.showModal();
+      return;
+    }
     onResultTitle?.(titleId);
     resultRef.current?.focus({ preventScroll: isDiary });
-  }, [result, titleId, onResultTitle, isDiary]);
+  }, [result, titleId, onResultTitle, isDiary, showReceipt]);
+
+  function closeConfirmation() {
+    setConfirming(false);
+    setStatus("");
+    for (const field of confirmation.current?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? []) {
+      field.checked = false;
+      field.removeAttribute("aria-invalid");
+    }
+  }
+
+  function finishDiary() {
+    const mount = receipt.current?.closest<HTMLElement>("[data-diary-mount]");
+    if (mount) mount.style.minBlockSize = `${mount.getBoundingClientRect().height}px`;
+    void startPaperTransition(() => {
+      flushSync(() => setReceiptClosed(true));
+    }, "diary-result");
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -116,14 +154,17 @@ export function EmailForm({
     const fields = Array.from(form.elements).filter(
       (item): item is HTMLInputElement => item instanceof HTMLInputElement,
     );
-    const invalid = fields.find((item) => !item.validity.valid);
+    const confirm = confirmation.current;
+    const invalid = fields.find((item) =>
+      (item.name === "email" || !product || confirm?.open) && !item.validity.valid
+    );
     if (invalid) {
       setStatus(
         invalid.name === "email"
           ? copy.ui["form.invalid_email"]
           : invalid.name === "consent_pdn"
             ? copy.ui["form.missing_pdn"]
-            : copy.ui[`${purpose}.missing_mail_consent`],
+            : copy.ui[`${formId}.missing_mail_consent`],
       );
       invalid.focus();
       invalid.setAttribute("aria-invalid", "true");
@@ -132,29 +173,29 @@ export function EmailForm({
     const address = email.trim();
     setEmail(address);
     setStatus("");
+    if (product && confirm && !confirm.open) {
+      confirm.showModal();
+      confirm.querySelector<HTMLElement>('[name="consent_mail"]')?.focus();
+      setConfirming(true);
+      reachGoal("waitlist_form_open");
+      return;
+    }
     setPending(true);
     try {
       const data = await save(
-        isDiary ? "/api/diary/subscribe" : "/api/waitlist/email",
+        product ? "/api/waitlist/product" : isDiary ? "/api/diary/subscribe" : "/api/waitlist/email",
         {
           email: address,
           consent_pdn: true,
           consent_mail: true,
-          consent_version: copy.version,
+          consent_version: product ? copy.product_version : copy.version,
+          ...(product ? { plant_slug: product.slug, format: product.format } : {}),
           ...(plant ? { requestId: plant.requestId } : {}),
         },
         preview,
       );
-      const diaryMount = isDiary ? form.closest<HTMLElement>("[data-diary-mount]") : null;
-      if (diaryMount) {
-        const height = diaryMount.clientHeight;
-        await startPaperTransition(() => {
-          diaryMount.style.minBlockSize = `${height}px`;
-          flushSync(() => setResult(data));
-        }, "diary-result");
-      } else {
-        setResult(data);
-      }
+      if (confirm?.open) confirm.close();
+      setResult(data);
       if (data.mode === "live" && !data.duplicate)
         reachGoal(isDiary ? "diary_signup_submit" : "waitlist_submit");
     } catch (error) {
@@ -168,7 +209,19 @@ export function EmailForm({
     }
   }
 
-  if (result) {
+  if (result && product) {
+    const key = `product.${result.mode === "preview" ? "preview_" : ""}${result.duplicate ? "duplicate" : "success"}` as const;
+    return (
+      <section className="launch-result atelier-product-result" data-launch-result="product" aria-labelledby={titleId}>
+        <h2 id={titleId} ref={resultRef} tabIndex={-1}>{productText(copy.ui[key])}</h2>
+        <p className="launch-result-plant">{productName}</p>
+        <strong className="launch-result-email">{email}</strong>
+        {result.mode === "preview" && <p className="launch-preview">{copy.ui["result.preview_notice"]}</p>}
+      </section>
+    );
+  }
+
+  if (result && !showReceipt) {
     const local = result.mode === "preview";
     const emailKey = local
       ? "result.preview_email"
@@ -220,52 +273,91 @@ export function EmailForm({
     );
   }
 
+  const notice = (
+    <p className="launch-preview" data-preview-notice="" hidden={!preview}>
+      {copy.ui["form.preview_notice"]}
+    </p>
+  );
+  const statusMessage = (
+    <p className="launch-status" ref={statusRef} role="status" tabIndex={-1}>
+      {status}
+    </p>
+  );
+  const receiptOutcome = result?.duplicate ? "repeat" : "new";
+  const receiptMode = result?.mode ?? "preview";
+
   return (
-    <form
-      className="launch-form"
-      data-launch-form={purpose}
-      noValidate
-      onSubmit={submit}
-      onInput={(event) =>
-        (event.target as HTMLElement).removeAttribute("aria-invalid")
-      }
-    >
-      <label className="launch-email-label" htmlFor={`launch-email-${purpose}`}>
-        {copy.ui["form.email_label"]}
-      </label>
-      <input
-        className="launch-email"
-        type="email"
-        name="email"
-        autoComplete="email"
-        required
-        maxLength={254}
-        placeholder={copy.ui["form.email_placeholder"]}
-        id={`launch-email-${purpose}`}
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-      />
-      {isDiary ? (
-        <>
-          {consentPdn}
-          {consentMail}
-        </>
-      ) : (
-        <>
-          {consentMail}
-          {consentPdn}
-        </>
+    <>
+      <form
+        className="launch-form"
+        data-launch-form={formId}
+        noValidate
+        onSubmit={submit}
+        onInput={(event) =>
+          (event.target as HTMLElement).removeAttribute("aria-invalid")
+        }
+      >
+        <label className="launch-email-label" htmlFor={`launch-email-${formId}`}>
+          {copy.ui["form.email_label"]}
+        </label>
+        <input
+          className="launch-email"
+          type="email"
+          name="email"
+          autoComplete="email"
+          required
+          maxLength={254}
+          placeholder={copy.ui["form.email_placeholder"]}
+          id={`launch-email-${formId}`}
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        {!product && (isDiary ? (
+          <>
+            {consentPdn}
+            {consentMail}
+          </>
+        ) : (
+          <>
+            {consentMail}
+            {consentPdn}
+          </>
+        ))}
+        {!product && !isDiary && notice}
+        <button className="launch-button" type="submit" disabled={pending || Boolean(result)} aria-haspopup={product ? "dialog" : undefined}>
+          {pending ? copy.ui["form.loading"] : copy.ui[`${formId}.submit`]}
+        </button>
+        {!confirming && statusMessage}
+        {product && (
+          <dialog ref={confirmation} className="launch-dialog atelier-waitlist" aria-labelledby="product-confirm-title" onClose={closeConfirmation}>
+            <button type="button" className="launch-close" aria-label="Закрыть" onClick={() => confirmation.current?.close()}>×</button>
+            <h2 id="product-confirm-title">{copy.ui["product.confirm_title"]}</h2>
+            <p className="launch-plant">{productName}</p>
+            <p className="atelier-confirm-address">{email}</p>
+            {consentMail}
+            {consentPdn}
+            {notice}
+            <button className="launch-button" type="submit" disabled={pending}>
+              {pending ? copy.ui["form.loading"] : copy.ui["product.confirm_submit"]}
+            </button>
+            {confirming && statusMessage}
+          </dialog>
+        )}
+      </form>
+      {showReceipt && (
+        <dialog className="diary-receipt" ref={receipt} aria-labelledby="diary-receipt-title" aria-describedby="diary-receipt-address diary-receipt-message" onClose={finishDiary}>
+          <form method="dialog">
+            <span className="diary-receipt-mark" aria-hidden="true">❦</span>
+            <h2 id="diary-receipt-title">{copy.ui[`diary.popup_${receiptOutcome}_${receiptMode}`]}</h2>
+            <p id="diary-receipt-address" className="diary-receipt-address">{email}</p>
+            <p id="diary-receipt-message">{copy.ui[`diary.popup_${result.duplicate ? "repeat" : receiptMode}_message`]}</p>
+            {!result.duplicate && <p className="diary-receipt-signature">Настя · ЗАЗЕМЛИ</p>}
+            {receiptMode === "preview" && <p className="launch-preview">{copy.ui["result.preview_notice"]}</p>}
+            <button className="diary-receipt-dismiss" type="submit" autoFocus>Закрыть</button>
+          </form>
+        </dialog>
       )}
-      <p className="launch-preview" data-preview-notice="" hidden={!preview}>
-        {copy.ui["form.preview_notice"]}
-      </p>
-      <button className="launch-button" type="submit" disabled={pending}>
-        {pending ? copy.ui["form.loading"] : copy.ui[`${purpose}.submit`]}
-      </button>
-      <p className="launch-status" ref={statusRef} role="status" tabIndex={-1}>
-        {status}
-      </p>
-    </form>
+    </>
   );
 }
 
@@ -278,25 +370,19 @@ function Consent({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-export function PlantWish({
-  format,
-  hidden,
+function PlantWish({
   onFind,
   onRequest,
 }: {
-  format: Format;
-  hidden: boolean;
   onFind: (name: string) => boolean;
-  onRequest: (request: PlantRequest, opener: HTMLElement) => void;
+  onRequest: (request: PlantRequest) => void;
 }) {
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const preview = useLocalPreview();
   const inputRef = useRef<HTMLInputElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const tracked = useRef(false);
-  const id = format === "box" ? "box-wish" : "wish";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -312,15 +398,7 @@ export function PlantWish({
       inputRef.current.reportValidity();
       return;
     }
-    if (onFind(name)) {
-      setStatus(
-        copy.ui[
-          format === "box" ? "waitlist.known_box" : "waitlist.known_soil"
-        ],
-      );
-      statusRef.current?.focus();
-      return;
-    }
+    if (onFind(name)) return;
     setPending(true);
     setStatus("");
     try {
@@ -331,15 +409,7 @@ export function PlantWish({
       );
       if (typeof result.requestId !== "string")
         throw new SubmissionError("server_error");
-      setStatus(
-        copy.ui[
-          result.mode === "preview"
-            ? "waitlist.plant_saved_preview"
-            : "waitlist.plant_saved"
-        ],
-      );
-      if (buttonRef.current)
-        onRequest({ name, requestId: result.requestId }, buttonRef.current);
+      onRequest({ name, requestId: result.requestId });
     } catch (error) {
       setStatus(errorMessage(error));
       statusRef.current?.focus();
@@ -352,30 +422,18 @@ export function PlantWish({
   }
 
   return (
-    <details
-      className="plant-wish"
-      id={format === "box" ? "box-wish" : "plant-wish"}
-      data-format={format}
-      hidden={hidden}
-    >
-      <summary>
-        {copy.ui["waitlist.heading"]}
-        <span className="wish-toggle" aria-hidden="true" />
-      </summary>
-      <form id={`${id}-form`} onSubmit={submit}>
-        <p className="wish-intro" id={`wish-intro-${format}`}>
-          {copy.ui["waitlist.invitation"]}
-        </p>
-        <label htmlFor={`${id}-name`}>{copy.ui["waitlist.plant_label"]}</label>
+    <>
+      <form className="atelier-plant-name" onSubmit={submit}>
+        <label htmlFor="wish-name">{copy.ui["waitlist.plant_label"]}</label>
         <input
           ref={inputRef}
-          id={`${id}-name`}
+          id="wish-name"
           name="plant"
           required
           maxLength={70}
           placeholder={copy.ui["waitlist.plant_placeholder"]}
           autoComplete="off"
-          aria-describedby={`wish-intro-${format}`}
+          aria-describedby="plant-request-note"
           onInput={(event) => {
             event.currentTarget.setCustomValidity("");
             setStatus("");
@@ -385,41 +443,47 @@ export function PlantWish({
             }
           }}
         />
-        <button ref={buttonRef} type="submit" disabled={pending}>
+        <button className="launch-button" type="submit" disabled={pending}>
           {copy.ui["waitlist.next"]}
         </button>
       </form>
-      <p role="status" ref={statusRef} id={`${id}-status`} tabIndex={-1}>
+      <p className="launch-status" role="status" ref={statusRef} tabIndex={-1}>
         {status}
       </p>
-    </details>
+    </>
   );
 }
 
 export function WishDialog({
-  request,
+  onFind,
   onDismiss,
 }: {
-  request: PlantRequest;
+  onFind: (name: string) => boolean;
   onDismiss: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const stepTitle = useRef<HTMLHeadingElement>(null);
+  const [request, setRequest] = useState<PlantRequest | null>(null);
   const [resultTitle, setResultTitle] = useState("");
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
     if (!element.open) {
       element.showModal();
-      element.querySelector<HTMLInputElement>("input[type=email]")?.focus();
-      reachGoal("waitlist_form_open");
+      element.querySelector<HTMLInputElement>("#wish-name")?.focus({ preventScroll: true });
     }
   }, []);
+  useEffect(() => {
+    if (!request) return;
+    stepTitle.current?.focus({ preventScroll: true });
+    reachGoal("waitlist_form_open");
+  }, [request]);
 
   const close = () => dialog.current?.close();
   return (
     <dialog
       ref={dialog}
-      className="launch-dialog"
+      className="launch-dialog atelier-plant-request"
       id="waitlist-dialog"
       aria-labelledby={resultTitle || "waitlist-question"}
       onClose={onDismiss}
@@ -444,25 +508,27 @@ export function WishDialog({
       >
         ×
       </button>
-      <h2 id="waitlist-question" data-waitlist-intro="" hidden={!!resultTitle}>
-        {copy.ui["waitlist.modal_question"]}
-      </h2>
-      <p className="launch-plant" data-waitlist-intro="" hidden={!!resultTitle}>
-        {request.name}
-      </p>
-      <p
-        className="launch-modal-note"
-        data-waitlist-intro=""
-        hidden={!!resultTitle}
-      >
-        {copy.ui["waitlist.modal_note"]}
-      </p>
-      <EmailForm
-        purpose="waitlist"
-        plant={request}
-        onClose={close}
-        onResultTitle={setResultTitle}
-      />
+      {request ? (
+        <>
+          <div data-waitlist-intro="" hidden={!!resultTitle}>
+            <h2 ref={stepTitle} id="waitlist-question" tabIndex={-1}>Растение записали</h2>
+            <p className="launch-plant">{request.name}</p>
+            <p className="launch-modal-note">Хочешь узнать, когда появится грунт? Оставь почту — пришлём одно письмо.</p>
+          </div>
+          <EmailForm purpose="waitlist" plant={request} onClose={close} onResultTitle={setResultTitle} />
+          {!resultTitle && <button className="atelier-plant-skip" type="button" onClick={close}>Без письма</button>}
+        </>
+      ) : (
+        <>
+          <h2 id="waitlist-question">{copy.ui["waitlist.heading"]}</h2>
+          <p id="plant-request-note" className="launch-modal-note">Напиши, что у тебя растёт. Попробуем подобрать для него состав грунта.</p>
+          <PlantWish onRequest={setRequest} onFind={(name) => {
+            const found = onFind(name);
+            if (found) close();
+            return found;
+          }} />
+        </>
+      )}
     </dialog>
   );
 }

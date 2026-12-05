@@ -1,20 +1,44 @@
 import { useEffect } from "react";
 import { paperAsset, type Format, type PlantSlug } from "@/content/paper/catalog";
 
-export function productImageFiles(slug: PlantSlug, format: Format) {
-  return format === "box"
-    ? [`scene-${slug}.webp`]
-    : [`pack-${slug}.webp`, `shape-${slug}.webp`];
+export function productPhoto(slug: PlantSlug, format: Format) {
+  const box = format === "box";
+  const base = box ? `box-print/box-${slug}` : `soil-still-life/soil-${slug}`;
+  return {
+    src: paperAsset(box ? `${base}-960.webp` : `${base}.webp`),
+    srcSet: box
+      ? [480, 768, 960, 1500, 1920].map((width) => `${paperAsset(`${base}-${width}.webp`)} ${width}w`).join(", ")
+      : `${paperAsset(`${base}-600.webp`)} 600w, ${paperAsset(`${base}.webp`)} 1200w`,
+    sizes: "(max-width: 760px) calc(100vw - 36px), min(49vw, 816px)",
+  };
 }
 
-export function labImageFiles(slug: PlantSlug) {
-  return [`lab-soil/${slug}.webp`, `soil-${slug}.webp`];
+export function decodeProductPhoto(slug: PlantSlug, format: Format) {
+  const photo = productPhoto(slug, format);
+  const image = new Image();
+  image.sizes = photo.sizes;
+  image.srcset = photo.srcSet;
+  image.src = photo.src;
+  return image.decode().then(() => image);
 }
 
 export function decodePaperImage(file: string) {
   const image = new Image();
   image.src = paperAsset(file);
   return image.decode().then(() => image);
+}
+
+const labPhotos = new Map<PlantSlug, Promise<HTMLImageElement>>();
+
+export function decodeLabPhoto(slug: PlantSlug) {
+  const cached = labPhotos.get(slug);
+  if (cached) return cached;
+  const photo = decodePaperImage(`soil-${slug}.webp`).catch((error: unknown) => {
+    labPhotos.delete(slug);
+    throw error;
+  });
+  labPhotos.set(slug, photo);
+  return photo;
 }
 
 export function useFirstPaperImages(page: "catalog" | "lab", slug: PlantSlug, format?: Format) {
@@ -24,13 +48,30 @@ export function useFirstPaperImages(page: "catalog" | "lab", slug: PlantSlug, fo
     if (data.paperWaitingFor !== key) return;
     let active = true;
     const files = format
-      ? [...productImageFiles(slug, format), `soil-${slug}.webp`]
-      : labImageFiles(slug);
-    void Promise.allSettled(files.map(decodePaperImage)).then(() => {
+      ? [decodeProductPhoto(slug, format)]
+      : [decodeLabPhoto(slug)];
+    void Promise.allSettled(files).then(() => {
       if (active) delete data.paperWaitingFor;
     });
     return () => { active = false; };
   }, [page, slug, format]);
+}
+
+export function revealSelectedChip(container: HTMLElement | null) {
+  if (!container || container.scrollWidth <= container.clientWidth) return;
+  const chip = container.querySelector('[aria-pressed="true"]');
+  if (!chip) return;
+  const current = chip.getBoundingClientRect();
+  const bounds = container.getBoundingClientRect();
+  const offset = current.right > bounds.right - 6
+    ? current.right - bounds.right + 6
+    : Math.min(0, current.left - bounds.left - 3);
+  if (offset) {
+    container.scrollBy({
+      left: offset,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }
 }
 
 export function startPaperTransition(

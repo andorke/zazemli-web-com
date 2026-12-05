@@ -10,7 +10,7 @@ import {
   type Rectangle,
   type Zone,
 } from "@/content/paper/catalog";
-import { rectangles, soilBounds as svgBounds, soilPhotoSize, soilPhotoViewport } from "./soil-geometry";
+import { labPhotoViewport, rectangles, soilBounds as svgBounds, soilPhotoSize, soilPhotoViewport } from "./soil-geometry";
 
 export function inspectWithPointer(event: PointerEvent, action: () => void) {
   if (event.pointerType === "mouse") action();
@@ -160,12 +160,12 @@ export function SoilMap({
   return (
     <svg
       id={id}
-      viewBox={Object.values(soilPhotoViewport).join(" ")}
-      preserveAspectRatio={variant === "hero" ? "xMidYMid slice" : undefined}
+      viewBox={Object.values(variant === "lab" ? labPhotoViewport : soilPhotoViewport).join(" ")}
+      preserveAspectRatio={variant === "hero" ? "xMidYMid slice" : "none"}
       role="group"
       aria-label={description}
     >
-      {variant === "hero" ? (
+      {variant !== "catalog" ? (
         content
       ) : (
         <>

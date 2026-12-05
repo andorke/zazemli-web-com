@@ -11,7 +11,8 @@ export const firstPaperFrame = String.raw`(() => {
   } catch {}
   const path = location.pathname.replace(/\/$/, "") || "/";
   if (path === "/lab") {
-    const plant = location.hash.slice(1).replace(/^rec-/, "");
+    const recipe = location.hash.slice(1).replace(/^rec-/, "");
+    const plant = plants.includes(recipe) ? recipe : new URLSearchParams(location.search).get("plant");
     if (plants.includes(plant) && plant !== "monstera") data.paperWaitingFor = "lab-" + plant;
   }
   if (path === "/" || path.startsWith("/collectio/")) {

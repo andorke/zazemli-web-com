@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { CookieSettings, PaperCookies } from "@/components/sections/paper/cookie";
+import { PaperCookies } from "@/components/sections/paper/cookie";
+import { DiaryHeader, HomeFooter } from "@/components/sections/paper/chrome-content";
 import { PrivacyContent } from "@/components/sections/paper/legal-content";
 import { PaperStyle } from "@/components/sections/paper/paper-style";
 import { openGraphFor } from "@/lib/metadata";
@@ -16,10 +17,11 @@ export default function PrivacyPage() {
   return (
     <>
       <PaperStyle page="privacy" />
-      <PaperCookies />
       <a className="skip" href="#main">К основному содержанию</a>
+      <DiaryHeader />
+      <PaperCookies />
       <PrivacyContent />
-      <CookieSettings />
+      <HomeFooter home={false} />
     </>
   );
 }

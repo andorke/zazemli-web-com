@@ -4,9 +4,9 @@
 
 > **Пример заполнения:** `example_docs/DEVELOPMENT.md`
 
-## Сборка «Тёплая бумага»
+## Сборка «Ателье»
 
-Исходный вид и контент берутся из утверждённого архива vault, коммит `eb3276d9d8778d4a0528f386cebe7357a8737350`. Новые компоненты в `src/components/sections/paper/`, контент в `src/content/paper/`, оригинальные ресурсы в `public/warm-paper/`. Статика по-прежнему собирается командой `npm run build`.
+Вид и контент берутся из `04-site` патча № 1 в vault, коммит `e8a4d74255266872009293a5cf876226fc48bad3`. Компоненты лежат в `src/components/sections/paper/`, контент в `src/content/paper/`, оригинальные ресурсы и каскад `atelier*.css` в `public/warm-paper/`. Статика собирается командой `npm run build`. Для проверки форм при разработке браузерные тесты подставляют ответы API.
 
 Формы используют same-origin API `server/forms/wish-server.py`. Локально запусти `python3 -X utf8 server/forms/wish-server.py --db research/forms-preview.sqlite3` и проксируй `/api/` с того же адреса, с которого открыт статический экспорт. Preview принимает тестовые записи в SQLite и не обращается в Sendsay. Продовые переменные и команды описаны в [deploy/WARM-PAPER.md](deploy/WARM-PAPER.md).
 

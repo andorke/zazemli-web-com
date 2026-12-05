@@ -1,198 +1,159 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- Макрофото оригинальной раскладки. */
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { flushSync } from "react-dom";
-import {
-  findPlant,
-  capitalize,
-  materialName,
-  paperAsset,
-  plants,
-  regionMaterials,
-  type Plant,
-  type PlantSlug,
-  type Zone,
-} from "@/content/paper/catalog";
-import { animateHeroMorph, heroFrame, paintHeroPhoto, type SoilSelection } from "./hero-morph";
-import { decodePaperImage } from "./motion";
-import { soilPhotoSize } from "./soil-geometry";
+/* eslint-disable @next/next/no-img-element -- Образец материала использует локальное макрофото. */
+import { useEffect, useRef, useState } from "react";
+import { findPlant, materialName, paperAsset, regionMaterials, type Zone } from "@/content/paper/catalog";
+import { decodeLabPhoto } from "./motion";
 import { SoilMap } from "./soil-map";
 
-const initialPlant = findPlant("anthurium")!;
-const heroPlants = [initialPlant, ...plants.filter((plant) => plant !== initialPlant)];
-const subscribeClient = () => () => {};
-type Scene = { plant: Plant; selection: SoilSelection | null; painted: boolean };
+const montage = [
+  "anthurium", "zamioculcas", "monstera", "ficus",
+  "aglaonema", "spathiphyllum", "epipremnum", "ficus",
+] as const;
 
 export function PaperHero() {
-  const [scene, setScene] = useState<Scene>({ plant: initialPlant, selection: null, painted: false });
-  const [pending, setPending] = useState<PlantSlug | null>(null);
-  const interactive = useSyncExternalStore(subscribeClient, () => true, () => false);
-  const current = useRef(scene);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const photos = useRef(new Map<PlantSlug, Promise<HTMLImageElement>>());
-  const displayedPhoto = useRef<HTMLImageElement | null>(null);
-  const order = useRef(0);
-  const playback = useRef<ReturnType<typeof animateHeroMorph> | null>(null);
-  const { plant, selection, painted } = scene;
-  const material = selection?.zone ?? null;
+  const [frame, setFrame] = useState(0);
+  const [sample, setSample] = useState<{ zone: Zone; index: number } | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const plant = findPlant(montage[frame])!;
+  const material = sample?.zone;
 
-  useEffect(() => () => {
-    order.current++;
-    playback.current?.cancel();
+  useEffect(() => {
+    const photo = stage.current;
+    if (!photo || typeof matchMedia !== "function" || typeof IntersectionObserver !== "function") return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    let index = 0;
+    let timer: number | undefined;
+    let visible = false;
+    let ready = false;
+    let hovered = false;
+    let focused = false;
+    let touching = false;
+
+    function show(next: number) {
+      index = next;
+      setSample(null);
+      setFrame(next);
+    }
+
+    function schedule() {
+      window.clearTimeout(timer);
+      if (!ready || !visible || document.hidden || reduced.matches || hovered || focused || touching) return;
+      timer = window.setTimeout(() => {
+        show((index + 1) % montage.length);
+        schedule();
+      }, montage[index] === "ficus" ? 6500 : 650);
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= 0.4;
+      if (!entry.isIntersecting) touching = false;
+      schedule();
+    }, { threshold: [0, 0.4] });
+    observer.observe(photo);
+
+    photo.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse") return;
+      hovered = true;
+      schedule();
+    }, options);
+    photo.addEventListener("pointerleave", (event) => {
+      if (event.pointerType !== "mouse") return;
+      hovered = false;
+      if (!focused) setSample(null);
+      schedule();
+    }, options);
+    photo.addEventListener("focusin", (event) => {
+      focused = event.target instanceof Element && event.target.matches(":focus-visible");
+      schedule();
+    }, options);
+    photo.addEventListener("focusout", (event) => {
+      if (photo.contains(event.relatedTarget as Node | null)) return;
+      focused = false;
+      if (!hovered && !touching) setSample(null);
+      schedule();
+    }, options);
+    document.addEventListener("pointerdown", (event) => {
+      touching = event.pointerType !== "mouse" && event.target instanceof Node && photo.contains(event.target);
+      schedule();
+    }, options);
+    photo.addEventListener("pointercancel", () => {
+      touching = false;
+      schedule();
+    }, options);
+    photo.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      touching = false;
+      schedule();
+    }, options);
+    document.addEventListener("visibilitychange", schedule, options);
+    reduced.addEventListener("change", () => {
+      if (reduced.matches) show(3);
+      schedule();
+    }, options);
+
+    void Promise.resolve().then(async () => {
+      if (events.signal.aborted) return;
+      if (reduced.matches) show(3);
+      await Promise.all([...new Set(montage)].map(decodeLabPhoto));
+      if (events.signal.aborted) return;
+      ready = true;
+      schedule();
+    }).catch(() => {});
+
+    return () => {
+      events.abort();
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
   }, []);
 
-  function commit(next: Scene) {
-    current.current = next;
-    setScene(next);
-  }
-
-  function photo(slug: PlantSlug) {
-    const cached = photos.current.get(slug);
-    if (cached) return cached;
-    const loading = decodePaperImage(`soil-${slug}.webp`).catch((error) => {
-      photos.current.delete(slug);
-      throw error;
-    });
-    photos.current.set(slug, loading);
-    return loading;
-  }
-
-  function inspect(zone: Zone | null, index = 0) {
-    if (canvas.current?.dataset.animating) return;
-    const scene = current.current;
-    if (scene.selection?.zone === zone && scene.selection.index === index) return;
-    commit({ ...scene, selection: zone ? { zone, index } : null });
-  }
-
-  async function choose(target: Plant) {
-    if (target.slug === pending) return;
-    const selectedOrder = ++order.current;
-    if (target.slug === current.current.plant.slug && !playback.current) {
-      setPending(null);
-      return;
-    }
-    setPending(target.slug);
-    let image: HTMLImageElement;
-    try {
-      image = await photo(target.slug);
-    } catch {
-      if (selectedOrder === order.current) setPending(null);
-      return;
-    }
-    if (selectedOrder !== order.current) return;
-
-    const firstPhoto = displayedPhoto.current ? null : await photo(initialPlant.slug).catch(() => null);
-    if (selectedOrder !== order.current) return;
-
-    const context = canvas.current?.getContext("2d");
-    const previous = current.current;
-    const original = displayedPhoto.current ?? firstPhoto;
-    const from = playback.current?.interrupt() ?? (original && heroFrame(previous.plant, original, previous.selection));
-    const motion = context && from && animateHeroMorph(context, from, heroFrame(target, image, null));
-    if (motion) {
-      playback.current = motion;
-      if (!(await motion.finished)) return;
-    }
-    playback.current = null;
-    displayedPhoto.current = image;
-
-    // Keep the decoded final frame aligned with the interactive SVG map.
-    if (context) {
-      paintHeroPhoto(context, image);
-      context.canvas.dataset.plant = target.slug;
-    }
-    flushSync(() => {
-      commit({ plant: target, selection: motion ? motion.selection : null, painted: Boolean(context) });
-      if (selectedOrder === order.current) setPending(null);
-    });
-    if (context) delete context.canvas.dataset.animating;
-  }
-
   return (
-    <section className="hero" data-plant={plant.slug} aria-labelledby="hero-title">
-      <svg className="hero-photo-contours" width="0" height="0" aria-hidden="true">
-        <defs>
-          <clipPath id="hero-photo-wide" clipPathUnits="objectBoundingBox">
-            <path d="M 0 0 H .969 Q 1 0 .995 .035 L .86 1 H 0 Z" />
-          </clipPath>
-          <clipPath id="hero-photo-narrow" clipPathUnits="objectBoundingBox">
-            <path d="M 0 0 H .952 Q 1 0 1 .073 V .93 L 0 1 Z" />
-          </clipPath>
-        </defs>
-      </svg>
-      <div className="material-stage" id="stage" aria-busy={pending !== null}>
-        <canvas className="hero-morph" ref={canvas} {...soilPhotoSize} aria-hidden="true" />
-        <SoilMap
-          plant={plant}
-          variant="hero"
-          active={material}
-          activeIndex={selection?.index}
-          showPhoto={!painted}
-          onInspect={inspect}
-        />
-        <div className="stage-legend">
-          <span className="probe" aria-hidden="true">
-            ⊙
-          </span>
-          <span id="stage-caption" aria-live="polite">Грунт для {plant.gen}</span>
-        </div>
-      </div>
+    <section className="hero atelier-hero" aria-labelledby="hero-title">
       <div className="hero-copy">
-        <h1 id="hero-title">
-          <span>Заземли растение.</span> <span>Заземли себя.</span>
-        </h1>
+        <h1 id="hero-title"><span>Заземли растение.</span> <span>Заземли себя.</span></h1>
         <p className="hero-product">Авторский грунт под твои растения.</p>
         <hr className="hero-rule" />
         <p className="hero-lead">Корням есть что пить и чем дышать</p>
-        <div className="hero-choices" role="group" aria-label="Раскладки грунта">
-          {heroPlants.map((entry) => (
-            <button
-              key={entry.slug}
-              type="button"
-              disabled={!interactive}
-              aria-pressed={entry.slug === (pending ?? plant.slug)}
-              data-pending={entry.slug === pending || undefined}
-              onClick={() => { void choose(entry); }}
-            >
-              {capitalize(entry.name)}
-            </button>
-          ))}
-        </div>
-        <div className="hero-bottom">
-          <div className="sample-area">
-            <div id="sample" aria-live="polite" aria-atomic="true">
-              <div
-                className="sample-inner"
-                key={material ?? "prompt"}
-                data-sample-selected={material ?? undefined}
-              >
-                {material === null ? (
-                  <>
-                    <span className="sample-disc">⊙</span>
-                    <span className="sample-text">Выбери материал на фото</span>
-                  </>
-                ) : material === "dark" ? (
+      </div>
+      <div className="hero-bottom">
+        <div className="sample-area">
+          <div id="sample" aria-live="polite" aria-atomic="true">
+            <div className="sample-inner" key={material ?? "prompt"}>
+              {!material ? (
+                <>
+                  <span className="sample-disc" aria-hidden="true">⊙</span>
                   <span className="sample-text">
-                    {regionMaterials(plant, material)
-                      .map(materialName)
-                      .join(" / ")}
+                    Что в смеси? <span className="atelier-pointer-hint">Наведи курсор на фото.</span>
+                    <span className="atelier-touch-hint">Коснись фото.</span>
                   </span>
-                ) : (
-                  <>
-                    <img src={paperAsset(`macro-${material}.webp`)} alt="" />
-                    <strong>{materialName(material)}</strong>
-                  </>
-                )}
-              </div>
+                </>
+              ) : material === "dark" ? (
+                <span className="sample-text">{regionMaterials(plant, material).map(materialName).join(" / ")}</span>
+              ) : (
+                <>
+                  <img src={paperAsset(`macro-${material}.webp`)} alt="" />
+                  <strong>{materialName(material)}</strong>
+                </>
+              )}
             </div>
           </div>
-          <div className="hero-actions">
-            <a className="action light" href="#soils">
-              Купить грунт <span aria-hidden="true">↓</span>
-            </a>
-          </div>
         </div>
+        <div className="hero-actions">
+          <a className="action light" href="#formats">Выбрать грунт <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <div className="material-stage" id="stage" ref={stage} data-plant={plant.slug}>
+        <SoilMap
+          variant="hero"
+          plant={plant}
+          active={material ?? null}
+          activeIndex={sample?.index}
+          onInspect={(zone, index = 0) => setSample(zone ? { zone, index } : null)}
+        />
+        <p className="visually-hidden" id="stage-caption">Грунт для {plant.gen}</p>
       </div>
     </section>
   );

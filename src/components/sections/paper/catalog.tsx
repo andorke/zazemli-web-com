@@ -15,24 +15,29 @@ import {
   boxPrice,
   capitalize,
   findPlant,
-  firstRegion,
   materialName,
   offerLink,
   offers,
   paperAsset,
+  plantSlugs,
   plants,
-  regionMaterials,
   type Format,
   type Offer,
   type Plant,
   type PlantSlug,
   type Material,
-  type Zone,
 } from "@/content/paper/catalog";
 import { reachGoal } from "@/lib/metrika";
-import { inspectWithPointer, SoilMap } from "./soil-map";
-import { PlantWish, WishDialog, type PlantRequest } from "./forms";
-import { decodePaperImage, productImageFiles, startPaperTransition, useFirstPaperImages } from "./motion";
+import { JourneyLink } from "./journey-link";
+import { EmailForm, WishDialog } from "./forms";
+import { decodeProductPhoto, productPhoto, revealSelectedChip, startPaperTransition, useFirstPaperImages } from "./motion";
+import { DiarySpread } from "./diary-spread";
+
+const launchPlants = new Set(["monstera", "ficus", "zamioculcas"]);
+const catalogPlants = [
+  ...plants.filter((plant) => launchPlants.has(plant.slug)),
+  ...plants.filter((plant) => !launchPlants.has(plant.slug)),
+];
 
 const locationChanged = "zazemli-location";
 const catalogAnchors = new Set(["#collectio", "#formats", "#boxes", "#soils"]);
@@ -46,9 +51,6 @@ function subscribeLocation(onChange: () => void) {
 
 const getLocation = () => window.location.href;
 const rubles = new Intl.NumberFormat("ru-RU");
-const recipeRows = Math.max(
-  ...plants.map((entry) => Object.keys(entry.recipe).length),
-);
 type CatalogChoice = { from: string; plant: Plant; format: Format };
 type ProductRouter = Pick<ReturnType<typeof useRouter>, "push" | "prefetch">;
 
@@ -95,28 +97,11 @@ export function PaperCatalog({
   const track = useRef<HTMLDivElement>(null);
   const pendingChoice = useRef<CatalogChoice | null>(null);
   const transitionFinished = useRef<Promise<void> | null>(null);
-  const [request, setRequest] = useState<PlantRequest | null>(null);
-  const opener = useRef<HTMLElement>(null);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const container = track.current;
-    if (!container || container.scrollWidth <= container.clientWidth) return;
-    const chip = container.querySelector('[aria-pressed="true"]');
-    if (chip) {
-      const current = chip.getBoundingClientRect();
-      const bounds = container.getBoundingClientRect();
-      const offset = current.right > bounds.right - 6
-        ? current.right - bounds.right + 6
-        : Math.min(0, current.left - bounds.left - 3);
-      if (offset) {
-        container.scrollBy({
-          left: offset,
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "instant"
-            : "smooth",
-        });
-      }
-    }
+    revealSelectedChip(track.current);
   }, [plant.slug]);
 
   useEffect(() => {
@@ -208,15 +193,9 @@ export function PaperCatalog({
       window.dispatchEvent(new Event(locationChanged));
     };
 
-    const files = productImageFiles(entry.slug, nextFormat);
-    if (changesPlant) files.push(`soil-${entry.slug}.webp`);
-    void Promise.allSettled(files.map(decodePaperImage)).then(async (assets) => {
+    void decodeProductPhoto(entry.slug, nextFormat).then(async () => {
       await transitionFinished.current;
       if (!isLatest()) return;
-      if (assets.some((asset) => asset.status === "rejected")) {
-        void commit();
-        return;
-      }
       const update = async () => {
         if (!isLatest()) return;
         if (productHref) await commit();
@@ -226,16 +205,10 @@ export function PaperCatalog({
         );
         await painted?.decode().catch(() => {});
       };
-      const recipe = changesPlant
-        ? catalog.current
-            ?.querySelector(".direct-recipe-body")
-            ?.getBoundingClientRect()
-        : undefined;
-      const morphRecipe =
-        recipe &&
-        recipe.bottom > 0 &&
-        recipe.top < window.innerHeight;
-      transitionFinished.current = startPaperTransition(update, morphRecipe ? "recipe-morph" : undefined);
+      transitionFinished.current = startPaperTransition(update);
+    }, async () => {
+      await transitionFinished.current;
+      if (isLatest()) void commit();
     });
   }
 
@@ -267,13 +240,8 @@ export function PaperCatalog({
     return !!entry;
   }
 
-  function openRequest(next: PlantRequest, from: HTMLElement) {
-    opener.current = from;
-    setRequest(next);
-  }
-
   function closeRequest() {
-    setRequest(null);
+    setRequestOpen(false);
     opener.current?.focus({ preventScroll: true });
   }
 
@@ -283,7 +251,7 @@ export function PaperCatalog({
     <section
       id="formats"
       data-plant={plant.slug}
-      className={productPage ? "direct-catalog" : "direct-catalog direct-catalog-home"}
+      className={productPage ? "direct-catalog atelier-catalog" : "direct-catalog direct-catalog-home atelier-catalog"}
       aria-labelledby="formats-title"
       ref={catalog}
     >
@@ -296,7 +264,7 @@ export function PaperCatalog({
         />
       ))}
       <h2 id="formats-title" tabIndex={-1} ref={title}>
-        Растение
+        Соберём землю под твоё растение
       </h2>
       <div
         className="direct-chips"
@@ -304,7 +272,7 @@ export function PaperCatalog({
         aria-labelledby="formats-title"
         ref={track}
       >
-        {plants.map((entry) => (
+        {catalogPlants.map((entry) => (
           <button
             key={entry.slug}
             type="button"
@@ -313,9 +281,12 @@ export function PaperCatalog({
             aria-pressed={entry.slug === plant.slug}
             onClick={() => choosePlant(entry, "catalog")}
           >
-            {capitalize(entry.name)}
+            <span className="atelier-plant-label"><img src={paperAsset(`plant-identity/${entry.slug}.svg`)} width={24} height={24} alt="" />{capitalize(entry.name)}</span>
           </button>
         ))}
+        <button ref={opener} className="atelier-request-link" type="button" disabled={!interactive} aria-haspopup="dialog" aria-expanded={requestOpen} onClick={() => setRequestOpen(true)}>
+          Нет твоего растения?
+        </button>
       </div>
       <section
         className="direct-product"
@@ -343,14 +314,16 @@ export function PaperCatalog({
             Только грунт
           </button>
         </div>
-        <ProductPhotos key={plant.slug} plant={plant} isBox={isBox} interactive={interactive} />
-        <div className="direct-product-copy">
+        <div className="atelier-product-heading">
+          <p className="atelier-edition">Collectio · N°{String(plantSlugs.indexOf(plant.slug) + 1).padStart(3, "0")}</p>
           <Heading className="direct-product-title" id="direct-product-title">
             {isBox ? "Бокс" : "Грунт"} для {plant.gen}
           </Heading>
-          <p hidden={!isBox}>
-            Грунт, дренаж, принадлежности и дневник ухода на год.
-          </p>
+          <img className="atelier-plant-mark" src={paperAsset(`plant-identity/${plant.slug}.svg`)} width={44} height={44} alt="" />
+        </div>
+        <ProductPhotos key={plant.slug} plant={plant} isBox={isBox} interactive={interactive} />
+        <div className="direct-product-copy">
+          <p className="atelier-box-summary" hidden={!isBox}>{describeBox(plant)}</p>
           <p id="soil-description" hidden={isBox}>
             {plant.leaflet}
           </p>
@@ -360,6 +333,7 @@ export function PaperCatalog({
             format={format}
           />
           <div className="direct-kit-slot">
+            <a href="#soil-title">Состав грунта ↓</a>
             <a className="direct-kit-link" href="#kit-legend" hidden={!isBox}>
               Что входит в бокс ↓
             </a>
@@ -370,29 +344,23 @@ export function PaperCatalog({
         <Recipe key={plant.slug} plant={plant} />
         <Kit plant={plant} />
       </div>
-      <div className="direct-wishlist">
-        <PlantWish
-          format="box"
-          hidden={!isBox}
-          onFind={findKnown}
-          onRequest={openRequest}
-        />
-        <PlantWish
-          format="soil"
-          hidden={isBox}
-          onFind={findKnown}
-          onRequest={openRequest}
-        />
-      </div>
-      {request && (
+      {requestOpen && (
         <WishDialog
-          key={request.requestId}
-          request={request}
+          onFind={findKnown}
           onDismiss={closeRequest}
         />
       )}
     </section>
   );
+}
+
+function describeBox(plant: Plant) {
+  if (plant.slug === "ficus") return "Смешали 9 компонентов грунта.\nОтмерили крупный дренаж.\nРасписали уход по сезонам.";
+  if (plant.slug !== "monstera" && plant.slug !== "zamioculcas") {
+    return "Грунт, дренаж, принадлежности и дневник ухода на год.";
+  }
+  const count = Object.values(plant.recipe).filter((share) => share > 0).length;
+  return `Смешали ${count} компонентов грунта.\nОтмерили керамзит для дренажа.\nВ дневнике расписали уход по сезонам.`;
 }
 
 function ProductPhotos({
@@ -408,10 +376,8 @@ function ProductPhotos({
   const frameRef = useRef<HTMLDivElement>(null);
   const shots = useRef<(HTMLImageElement | null)[]>([]);
   const lastRequest = useRef(0);
-  const viewed = useRef(false);
-  const timer = useRef<number>(undefined);
 
-  const showPhoto = useCallback(async (index: number, canShow?: () => boolean) => {
+  const showPhoto = useCallback(async (index: number) => {
     const request = ++lastRequest.current;
     const next = shots.current[index];
     const frame = frameRef.current;
@@ -425,8 +391,7 @@ function ProductPhotos({
     if (
       request !== lastRequest.current ||
       !next.isConnected ||
-      frame.hidden ||
-      (canShow && !canShow())
+      frame.hidden
     ) {
       return false;
     }
@@ -434,59 +399,18 @@ function ProductPhotos({
     return true;
   }, []);
 
-  useEffect(() => {
-    if (!isBox || !frameRef.current || !("IntersectionObserver" in window))
-      return;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let visible = false;
-    const canRotate = () =>
-      visible && !viewed.current && !document.hidden && !motion.matches;
-    const schedule = () => {
-      window.clearTimeout(timer.current);
-      if (canRotate()) {
-        timer.current = window.setTimeout(async () => {
-          if (canRotate() && (await showPhoto(1, canRotate))) {
-            viewed.current = true;
-          }
-        }, 7500);
-      }
-    };
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting && entry.intersectionRatio >= 0.45;
-        schedule();
-      },
-      { threshold: 0.45 },
-    );
-    observer.observe(frameRef.current);
-    document.addEventListener("visibilitychange", schedule);
-    motion.addEventListener("change", schedule);
-    return () => {
-      visible = false;
-      observer.disconnect();
-      window.clearTimeout(timer.current);
-      document.removeEventListener("visibilitychange", schedule);
-      motion.removeEventListener("change", schedule);
-    };
-  }, [isBox, showPhoto]);
-
-  function stopRotation() {
-    viewed.current = true;
-    window.clearTimeout(timer.current);
-  }
-
-  const boxImages = [
+  const boxImages: { src: string; srcSet?: string; sizes?: string; alt: string }[] = [
     {
-      src: `scene-${plant.slug}.webp`,
+      ...productPhoto(plant.slug, "box"),
       alt: `Открытый бокс для пересадки ${plant.gen}`,
     },
     {
-      src: `box-photo/${plant.slug}.webp`,
+      src: paperAsset(`box-photo/${plant.slug}.webp`),
       alt: `Грунт для ${plant.gen} и керамзит для дренажа`,
     },
   ];
   return (
-    <div className={isBox ? "direct-photo" : "direct-photo direct-photo-soil"}>
+    <div id="product-photo" className={isBox ? "direct-photo" : "direct-photo direct-photo-soil"}>
       <div className="direct-photo-window">
         <div className="direct-photo-frame" ref={frameRef} hidden={!isBox}>
           {boxImages.map((item, index) => (
@@ -498,7 +422,9 @@ function ProductPhotos({
               className={
                 photo === index ? "direct-box-shot is-current" : "direct-box-shot"
               }
-              src={paperAsset(item.src)}
+              src={item.src}
+              srcSet={item.srcSet}
+              sizes={item.sizes}
               alt={item.alt}
               aria-hidden={photo !== index}
               loading={index === 0 ? "eager" : "lazy"}
@@ -507,15 +433,10 @@ function ProductPhotos({
         </div>
         <img
           id="soil-pouch"
-          src={paperAsset(`pack-${plant.slug}.webp`)}
-          alt={`Пачка грунта для ${plant.gen}`}
+          {...productPhoto(plant.slug, "soil")}
+          alt={`Пачка грунта для ${plant.gen} и горсть смеси`}
           hidden={isBox}
           loading={isBox ? "lazy" : "eager"}
-          style={
-            {
-              "--pouch-mask": `url("${paperAsset(`shape-${plant.slug}.webp`)}")`,
-            } as CSSProperties
-          }
         />
       </div>
       <div
@@ -524,7 +445,6 @@ function ProductPhotos({
         role="group"
         aria-label="Фотографии бокса"
         hidden={!isBox}
-        onFocus={stopRotation}
       >
         {["Открытый бокс", "Грунт и дренаж"].map((label, index) => (
           <button
@@ -532,10 +452,7 @@ function ProductPhotos({
             type="button"
             disabled={!interactive}
             aria-pressed={photo === index}
-            onClick={() => {
-              stopRotation();
-              void showPhoto(index);
-            }}
+            onClick={() => void showPhoto(index)}
           >
             {label}
           </button>
@@ -544,6 +461,8 @@ function ProductPhotos({
     </div>
   );
 }
+
+const potDiameters: Record<string, string> = { "1,2": "12–13", "2,2": "15–16", "3,5": "18–21" };
 
 function Purchase({ plant, format }: { plant: Plant; format: Format }) {
   const isBox = format === "box";
@@ -581,9 +500,9 @@ function Purchase({ plant, format }: { plant: Plant; format: Format }) {
           style={{ "--volume-count": plant.volume.length } as CSSProperties}
         >
           <p className="box-price-heading" id="box-price-heading">
-            Объём горшка
+            Объём нового горшка
           </p>
-          <dl className="box-pair-grid" aria-labelledby="box-price-heading">
+          <dl className="box-pair-grid" aria-labelledby="box-price-heading" aria-describedby="pot-measure-hint">
             {plant.volume.map((volume) => {
               const offer = availableOffers.find(
                 (entry) => entry.potVolume === volume,
@@ -592,7 +511,10 @@ function Purchase({ plant, format }: { plant: Plant; format: Format }) {
                 rubles.format(offer?.priceRub ?? boxPrice[volume]) + "\u00a0₽";
               return (
                 <div className="box-price-pair" key={volume}>
-                  <dt>{volume}&nbsp;л</dt>
+                  <dt>
+                    {volume}&nbsp;л
+                    {potDiameters[volume] && <span className="pot-diameter">Ø≈{potDiameters[volume]} см</span>}
+                  </dt>
                   <dd>
                     {offer && offerLink(offer) ? (
                       <button
@@ -612,6 +534,9 @@ function Purchase({ plant, format }: { plant: Plant; format: Format }) {
               );
             })}
           </dl>
+          <p className="pot-measure-hint" id="pot-measure-hint">
+            Измерь горшок по верхнему краю. У горшков одного диаметра объём может различаться.
+          </p>
         </div>
       )}
       <div className="purchase" id={isBox ? "box-purchase" : "soil-purchase"}>
@@ -663,274 +588,82 @@ function Purchase({ plant, format }: { plant: Plant; format: Format }) {
             </span>
           </a>
         ) : (
-          <span className="buy-action" role="link" aria-disabled="true">
-            <span className="purchase-caption">
-              Скоро на Ozon
-              <span className="purchase-arrow" aria-hidden="true">
-                {" "}
-                ↗
-              </span>
-            </span>
-          </span>
+          <ProductWaitlist plant={plant} format={format} />
         )}
       </div>
     </>
   );
 }
 
-function Recipe({ plant }: { plant: Plant }) {
-  const [region, setRegion] = useState<Zone | null>(() => firstRegion(plant));
-  const active = regionMaterials(plant, region);
+function ProductWaitlist({ plant, format }: { plant: Plant; format: Format }) {
+  const title = `${format === "box" ? "бокс" : "грунт"} для ${plant.gen}`;
   return (
-    <section className="direct-soil" aria-labelledby="soil-title">
-      <div className="direct-detail-heading">
-        <h2 id="soil-title">Состав грунта</h2>
-        <span>Доли по объёму</span>
-      </div>
-      <div className="direct-recipe-body">
-        <div className="soil-plate">
-          <SoilMap
-            plant={plant}
-            variant="catalog"
-            active={region}
-            onInspect={setRegion}
-          />
-        </div>
-        <ul
-          className="direct-recipe"
-          id="direct-recipe"
-          aria-label="Компоненты и доли по объёму"
-          style={{ "--recipe-rows": recipeRows } as CSSProperties}
-        >
-          {(Object.entries(plant.recipe) as [Material, number][]).map(
-            ([key, share]) => {
-              const inspect = () => setRegion(plant.zones[key] ? key : "dark");
-              return (
-                <li
-                  key={key}
-                  style={
-                    { "--recipe-transition": `recipe-${key}` } as CSSProperties
-                  }
-                >
-                  <button
-                    className="direct-material"
-                    type="button"
-                    data-material={key}
-                    aria-pressed={active.includes(key)}
-                    onPointerEnter={(event) =>
-                      inspectWithPointer(event, inspect)
-                    }
-                    onFocus={inspect}
-                    onClick={inspect}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") setRegion(null);
-                    }}
-                  >
-                    <span>{materialName(key)}</span>
-                    <strong>{share}%</strong>
-                  </button>
-                </li>
-              );
-            },
-          )}
+    <div className="atelier-product-waitlist">
+      <span className="atelier-stock" role="link" aria-disabled="true">Скоро на Ozon</span>
+      <p className="atelier-stock-intro">Оставь почту — напишем, когда {title} появится на Ozon.</p>
+      <EmailForm key={`${plant.slug}-${format}`} purpose="waitlist" product={{ slug: plant.slug, format, gen: plant.gen }} />
+    </div>
+  );
+}
+
+const recipeOrder = ["peat", "acid", "bark", "coconut", "moss", "humus", "biochar", "zeolite", "diatom", "foam", "sand"] satisfies Material[];
+
+function Recipe({ plant }: { plant: Plant }) {
+  return (
+    <section className="direct-soil atelier-recipe" aria-labelledby="soil-title">
+      <h2 id="soil-title">Состав грунта для {plant.gen}</h2>
+      <div className="atelier-recipe-body">
+        <ul className="direct-recipe" id="direct-recipe" aria-label="Компоненты и доли по объёму">
+          {recipeOrder.filter((key) => key in plant.recipe).map((key) => (
+            <li key={key} className="atelier-recipe-row" data-material={key}>
+              <img src={paperAsset(`macro-${key}.webp`)} width={48} height={48} alt="" loading="lazy" />
+              <span>{key === "zeolite" ? "Цеолит" : materialName(key)}</span>
+              <strong>{plant.recipe[key]}%</strong>
+            </li>
+          ))}
         </ul>
+        <JourneyLink href={`/lab#rec-${plant.slug}`} className="atelier-recipe-link">Рассмотреть состав в лаборатории →</JourneyLink>
       </div>
     </section>
   );
 }
 
-const parts = [
-  {
-    key: "envelope",
-    name: "Перчатки",
-    area: [59, 57, 30, 14],
-    photo: "item-gloves",
-    text: "Перчатки для работы с грунтом.",
-  },
-  {
-    key: "drain",
-    name: "Дренаж",
-    area: [28, 70, 21, 15],
-    photo: "item-drainage",
-    text: "Керамзит для нижнего слоя в горшке. В боксе он лежит в отдельном пакете.",
-  },
-  {
-    key: "mix",
-    name: "Грунт",
-    area: [0.8, 63, 20, 21],
-    photo: null,
-    text: null,
-  },
-  {
-    key: "sticks",
-    name: "Палочки для корней",
-    area: [70, 44.5, 8, 10.5],
-    photo: "item-sticks",
-    text: "Две деревянные палочки, чтобы бережно распутать корни и распределить грунт между ними.",
-  },
-  {
-    key: "charcoal",
-    name: "Угольная пудра",
-    area: [88.3, 36.3, 9.4, 6.5],
-    photo: "grid-charcoal",
-    text: "Если при пересадке пришлось подрезать корень, пудрой можно присыпать срез.",
-  },
-  {
-    key: "powder",
-    name: "Корневин",
-    area: [84.5, 44.4, 11, 10],
-    photo: "grid-kornevin",
-    text: "Средство для корнеобразования. Способ применения указан на упаковке.",
-  },
-  {
-    key: "diary",
-    name: "Дневник",
-    area: [60, 11, 27, 21],
-    photo: null,
-    text: null,
-  },
-];
-
-const partNumber = (index: number) => String(index + 1).padStart(2, "0");
+const kitParts = [
+  { key: "mix", name: "Грунт", photo: null, text: null },
+  { key: "drain", name: "Дренаж", photo: "clay", text: "Керамзит для нижнего слоя в горшке. В боксе он лежит в отдельном пакете." },
+  { key: "envelope", name: "Перчатки", photo: "gloves", text: "Перчатки для работы с грунтом." },
+  { key: "sticks", name: "Палочки для корней", photo: "sticks", text: "Две деревянные палочки, чтобы бережно распутать корни и распределить грунт между ними." },
+  { key: "charcoal", name: "Угольная пудра", photo: "charcoal", text: "Если при пересадке пришлось подрезать корень, пудрой можно присыпать срез." },
+  { key: "powder", name: "Корневин", photo: "kornevin", text: "Средство для корнеобразования. Способ применения указан на упаковке." },
+  { key: "diary", name: "Дневник", photo: null, text: null },
+] as const;
 
 function Kit({ plant }: { plant: Plant }) {
-  const [inspection, setInspection] = useState<{
-    index: number;
-    source: "list" | "photo";
-  } | null>({ index: 6, source: "list" });
-  const part = inspection && parts[inspection.index];
   const feminine = plant.slug === "monstera" || plant.slug === "aglaonema";
   const owner = `${feminine ? "твоей" : "твоего"} ${plant.gen}`;
-  const text =
-    part?.text ??
-    (part?.key === "mix"
-      ? `Готовая питательная земля для ${owner}.`
-      : `Дневник для ${owner} на год. Мы собрали рекомендации по уходу именно за ${feminine ? "ней" : "ним"}, опираясь на исследования и руководства по выращиванию.`);
   return (
-    <section
-      id="catalog-kit"
-      className="direct-kit"
-      aria-labelledby="kit-legend"
-      data-inspected-from={inspection?.source}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") setInspection(null);
-      }}
-    >
-      <div className="direct-kit-body">
-        <figure className="kit-plate">
-          <div className="kit-photo">
-            <img
-              className="kit-field"
-              src={paperAsset("kit-field.webp")}
-              width={1008}
-              height={1080}
-              alt=""
-              loading="lazy"
-            />
-            <div className="kit-core">
-              <img
-                id="box-image-base"
-                src={paperAsset(`kit-${plant.slug}.webp`)}
-                width={810}
-                height={1080}
-                alt={`Предметная раскладка бокса для ${plant.gen}`}
-                loading="lazy"
-              />
-              <div id="object-zones">
-                {parts.map((item, index) => {
-                  const [left, top, width, height] = item.area;
-                  const inspect = () =>
-                    setInspection({ index, source: "photo" });
-                  return (
-                    <button
-                      key={item.key}
-                      className="kit-target"
-                      type="button"
-                      data-i={index}
-                      aria-controls="kit-reading"
-                      aria-label={`${partNumber(index)} — ${item.name}`}
-                      aria-pressed={inspection?.index === index}
-                      style={{
-                        left: `${left}%`,
-                        top: `${top}%`,
-                        width: `${width}%`,
-                        height: `${height}%`,
-                      }}
-                      onPointerEnter={(event) =>
-                        inspectWithPointer(event, inspect)
-                      }
-                      onFocus={inspect}
-                      onClick={inspect}
-                    >
-                      <span className="object-mark" aria-hidden="true">
-                        {partNumber(index)}
-                      </span>
-                    </button>
-                  );
-                })}
+    <section id="catalog-kit" className="direct-kit atelier-kit" aria-labelledby="kit-legend">
+      <h2 id="kit-legend">Что входит в бокс</h2>
+      <ul className="atelier-kit-list">
+        {kitParts.map((part) => {
+          const image = part.photo ?? (part.key === "mix" ? `soil-${plant.slug}` : `diary-${plant.slug}`);
+          const text = part.text ?? (part.key === "mix"
+            ? `Готовая питательная земля для ${owner}.`
+            : `Дневник для ${owner} на год. Мы собрали рекомендации по уходу именно за ${feminine ? "ней" : "ним"}, опираясь на исследования и руководства по выращиванию.`);
+          return (
+            <li key={part.key} data-component={part.key} className="atelier-kit-item">
+              <div className="atelier-kit-photo">
+                <img src={paperAsset(`box-grid/${image}.webp`)} width={440} height={320} alt="" loading="lazy" />
               </div>
-            </div>
-          </div>
-          <figcaption
-            id="kit-caption"
-            hidden={!part || inspection?.source === "list"}
-          >
-            <span id="kit-caption-heading">{part?.name}</span>
-            <p id="kit-caption-copy">{part && text}</p>
-          </figcaption>
-        </figure>
-        <div className="direct-kit-copy">
-          <h3 id="kit-legend">Что входит в бокс</h3>
-          <ul id="part-list" className="kit-inventory">
-            {parts.map((item, index) => {
-              const inspect = () => setInspection({ index, source: "list" });
-              const image =
-                item.photo ??
-                (item.key === "mix"
-                  ? `pile-${plant.slug}`
-                  : `detail-${plant.slug}-diary`);
-              return (
-                <li
-                  key={item.key}
-                  className={inspection?.index === index ? "part-tile is-inspected" : "part-tile"}
-                  data-component={item.key}
-                >
-                  <button
-                    type="button"
-                    aria-controls="kit-reading"
-                    aria-expanded={inspection?.index === index}
-                    aria-label={`${partNumber(index)} — ${item.name}`}
-                    onPointerEnter={(event) =>
-                      inspectWithPointer(event, inspect)
-                    }
-                    onFocus={inspect}
-                    onClick={inspect}
-                  >
-                    <img
-                      src={paperAsset(`${image}.webp`)}
-                      alt=""
-                      loading="lazy"
-                    />
-                    <span className="part-number">{partNumber(index)}</span>
-                    <span className="part-name">{item.name}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <div
-            className="kit-reading"
-            id="kit-reading"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <h4 id="kit-reading-title">
-              {inspection && `${partNumber(inspection.index)}  ${part?.name}`}
-            </h4>
-            <p id="kit-reading-text">{part && text}</p>
-          </div>
-        </div>
-      </div>
+              <div className="atelier-kit-copy">
+                <h3>{part.name}</h3>
+                <p>{text}</p>
+              </div>
+              {part.key === "diary" && <DiarySpread key={plant.slug} plant={plant} />}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

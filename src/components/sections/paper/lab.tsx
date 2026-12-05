@@ -1,12 +1,11 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Исходный размер и кадрирование лабораторных фото. */
-import { useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
   capitalize,
   findPlant,
-  firstRegion,
   materialName,
   materials,
   mixes,
@@ -18,9 +17,13 @@ import {
   type Zone,
 } from "@/content/paper/catalog";
 import { reachGoal } from "@/lib/metrika";
+import glossary from "@/content/paper/lab-glossary.json";
 import { JourneyLink } from "./journey-link";
-import { decodePaperImage, labImageFiles, startPaperTransition, useFirstPaperImages } from "./motion";
-import { SoilMap } from "./soil-map";
+import { decodeLabPhoto, useFirstPaperImages } from "./motion";
+import { rectangles } from "./soil-geometry";
+import { LabSoilMorph } from "./lab-soil-morph";
+import { animateRecipeArrival, captureRecipeLayout, fadeRecipeChanges } from "./lab-recipe-motion";
+import { ReadingSections } from "./reading-sections";
 
 function subscribe(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
@@ -33,39 +36,42 @@ function subscribe(onChange: () => void) {
   };
 }
 
-const selectedSlug = () => location.hash.slice(1).replace(/^rec-/, "");
+function selectedSlug() {
+  const hash = location.hash.slice(1).replace(/^rec-/, "");
+  return findPlant(hash)?.slug ?? new URLSearchParams(location.search).get("plant");
+}
 const initialSlug = () => "monstera";
-const maxRows = Math.max(...plants.map((entry) => Object.keys(entry.recipe).length));
+
+// The homepage groups the dark areas. The lab handoff identifies the upper
+// area as humus and the lower one as peat on these five photos.
+const labPlants = plants.map((plant) => {
+  const { dark, ...zones } = plant.zones;
+  if (!dark) return plant;
+  const [humus, peat] = rectangles(dark);
+  return { ...plant, zones: { ...zones, humus, peat } };
+});
 
 export function PaperLab({ glossary }: { glossary: ReactNode }) {
   const slug = useSyncExternalStore(subscribe, selectedSlug, initialSlug);
-  const plant = findPlant(slug) ?? plants[0];
+  const target = labPlants.find((entry) => entry.slug === slug) ?? labPlants[0];
+  const [plant, setPlant] = useState(labPlants[0]);
   useFirstPaperImages("lab", plant.slug);
   const [focused, setFocused] = useState<string>();
   const selectionRequest = useRef(0);
-  const transitionFinished = useRef<Promise<void> | null>(null);
-  const mixPhoto = useRef<HTMLImageElement>(null);
 
   async function choose(entry: Plant) {
     const request = ++selectionRequest.current;
-    if (entry.slug === plant.slug) return;
+    if (entry.slug === target.slug) return;
     const before = location.href;
-    const assets = await Promise.allSettled(labImageFiles(entry.slug).map(decodePaperImage));
-    await transitionFinished.current;
-    if (assets.some((asset) => asset.status === "rejected")) return;
-    const current = () => request === selectionRequest.current && location.href === before;
-    if (!current()) return;
-    transitionFinished.current = startPaperTransition(async () => {
-      if (!current()) return;
-      const url = new URL(before);
-      url.hash = entry.slug;
-      flushSync(() => {
-        history.replaceState(history.state, "", url);
-        window.dispatchEvent(new Event("zazemli-lab"));
-      });
-      reachGoal("plant_select", { plant_slug: entry.slug, source: "lab" });
-      await mixPhoto.current?.decode().catch(() => {});
-    }, "recipe-morph");
+    const photo = await decodeLabPhoto(entry.slug).catch(() => null);
+    if (!photo || request !== selectionRequest.current || location.href !== before) return;
+
+    const url = new URL(before);
+    url.hash = entry.slug;
+    if (url.searchParams.has("plant")) url.searchParams.set("plant", entry.slug);
+    history.replaceState(history.state, "", url);
+    window.dispatchEvent(new Event("zazemli-lab"));
+    reachGoal("plant_select", { plant_slug: entry.slug, source: "lab" });
   }
 
   function focusMaterial(id: Material) {
@@ -78,27 +84,31 @@ export function PaperLab({ glossary }: { glossary: ReactNode }) {
   }
 
   return (
-    <main id="main" className="reading" data-current-material={focused}>
-      <div className="intro lab-intro">
-        <div>
-          <h1>Лаборатория грунта</h1>
-          <p>
-            Рассмотри рецепт для своего растения на фото. Ниже — как работает
-            каждый компонент.
-          </p>
-        </div>
-        <div className="lab-photo-frame">
-          <img
-            className="lab-mix-photo"
-            id="lab-mix-photo"
-            ref={mixPhoto}
-            src={paperAsset(`lab-soil/${plant.slug}.webp`)}
-            width={1600}
-            height={2000}
-            alt={`Готовый грунт для ${plant.gen}`}
-            fetchPriority="high"
-          />
-        </div>
+    <main id="main" className="reading atelier-lab" data-plant={plant.slug} data-current-material={focused}>
+      <ReadingSections
+        name="Разделы лаборатории"
+        plant={plant.slug}
+        sections={[
+          { id: "lab-plant-label", title: "Выбери растение" },
+          { id: "mix-title", title: `Смесь для ${plant.gen}` },
+          { id: "glossary-title", title: "Компоненты наших грунтов" },
+          { id: "group-foundation-title", title: "Основа и питание" },
+          { id: "group-air-title", title: "Воздух у корней" },
+          { id: "group-water-title", title: "Влага между поливами" },
+          { id: "group-structure-title", title: "Структура и вес" },
+        ]}
+      />
+      <div className="atelier-lab-heading">
+        <h1>Лаборатория грунта</h1>
+        <a href="#glossary-title" onClick={(event) => {
+          event.preventDefault();
+          const url = new URL(location.href);
+          url.searchParams.set("plant", plant.slug);
+          url.hash = "glossary-title";
+          history.pushState(history.state, "", url);
+          window.dispatchEvent(new Event("zazemli-lab"));
+          document.getElementById("glossary-title")?.scrollIntoView();
+        }}>Компоненты наших грунтов ↓</a>
       </div>
       <section className="lab-plant-choice" aria-labelledby="lab-plant-label">
         <h2 id="lab-plant-label">Выбери растение</h2>
@@ -113,153 +123,215 @@ export function PaperLab({ glossary }: { glossary: ReactNode }) {
               key={entry.slug}
               type="button"
               data-plant={entry.slug}
-              aria-pressed={entry.slug === plant.slug}
+              aria-pressed={entry.slug === target.slug}
               onClick={() => void choose(entry)}
             >
-              {capitalize(entry.name)}
+              <span className="atelier-plant-label"><img src={paperAsset(`plant-identity/${entry.slug}.svg`)} width={24} height={24} alt="" />{capitalize(entry.name)}</span>
             </button>
           ))}
         </div>
       </section>
-      <LabRecipe plant={plant} onRead={focusMaterial} />
-      <div className="book-links">
-        <JourneyLink
-          className="book-cta"
-          id="lab-product"
-          href={`/?plant=${plant.slug}#soils`}
-          onClick={() =>
-            reachGoal("lab-to-collectio", { plant_slug: plant.slug })
-          }
-        >
-          Грунт для {plant.gen} в каталоге →
-        </JourneyLink>
-        <JourneyLink href="/guide">Как пересадить растение →</JourneyLink>
-      </div>
+      <LabRecipe plant={plant} target={target} onSettled={setPlant} onRead={focusMaterial} />
       {glossary}
     </main>
   );
 }
 
-function LabRecipe({
-  plant,
-  onRead,
-}: {
+const recipeGroups = glossary.groups.map((group) => ({
+  ...group,
+  materials: group.cards.map((card) => card.id.replace("component-", "") as Material),
+}));
+
+function selectionCopy(plant: Plant, material: Material) {
+  return plant.zones[material] ? materials[material][1] : "На фото у этого компонента нет отдельного участка.";
+}
+
+function RecipeRows({ plant, current, note, onPick, onRowClick, onRead }: {
   plant: Plant;
-  onRead: (material: Material) => void;
+  current?: Material;
+  note?: Material;
+  onPick?: (material: Material) => void;
+  onRowClick?: (material: Material, button: HTMLButtonElement) => void;
+  onRead?: (material: Material) => void;
 }) {
-  const [selection, setSelection] = useState<{
-    zone: Zone | null;
-    only?: Material;
-  }>();
-  const only = selection?.only && selection.only in plant.recipe ? selection.only : undefined;
-  const zone = only
-    ? (plant.zones[only] ? only : "dark")
-    : selection?.zone === null || (selection?.zone && plant.zones[selection.zone])
-      ? selection.zone
-      : firstRegion(plant);
-  const active = only ? [only] : regionMaterials(plant, zone);
-  return (
-    <>
-      <section className="lab-board" aria-labelledby="mix-title">
-        <figure className="lab-map">
-          <SoilMap
-            variant="lab"
-            plant={plant}
-            active={zone}
-            onInspect={(zone) => setSelection({ zone })}
-          />
-          <figcaption>Доли указаны по объёму смеси</figcaption>
-        </figure>
-        <aside>
-          <h2 id="mix-title">Смесь для {plant.gen}</h2>
-          <p id="mix-purpose">{mixes[plant.slug]}</p>
-          <p className="lab-instructions">
-            Выбери участок фото или строку состава.
-          </p>
-          <div
-            className="material"
-            id="material-info"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {active.map((key) => (
-              <MaterialInfo
-                key={key}
-                material={key}
-                share={plant.recipe[key]!}
-                onRead={onRead}
-              />
-            ))}
-          </div>
-        </aside>
-      </section>
-      <details className="read-more materials">
-        <summary>Состав выбранной смеси</summary>
-        <ul
-          className="ingredients"
-          id="lab-list"
-          style={{
-            "--lab-recipe-rows": maxRows,
-            "--lab-recipe-row-pairs": Math.ceil(maxRows / 2),
-          } as CSSProperties}
-        >
-          {(Object.entries(plant.recipe) as [Material, number][]).map(
-            ([key, share]) => (
-              <li key={key} style={{ "--recipe-transition": `recipe-${key}` } as CSSProperties}>
-                <button
-                  type="button"
-                  data-id={key}
-                  aria-pressed={active.includes(key)}
-                  onClick={() =>
-                    setSelection({
-                      zone: plant.zones[key] ? key : "dark",
-                      only: key,
-                    })
-                  }
-                >
-                  {materialName(key)}
-                  <span>{share}%</span>
-                </button>
-                {only === key && (
-                  <div className="lab-inline-material">
-                    <MaterialInfo material={key} share={share} onRead={onRead} />
+  return recipeGroups.map((group) => {
+    const rows = group.materials.filter((material) => material in plant.recipe);
+    if (!rows.length) return null;
+    return (
+      <div className="atelier-recipe-group" key={group.id}>
+        <h3 data-recipe-motion={group.id} data-recipe-value={rows.map((material) => `${material}:${plant.recipe[material]}`).join(",")}>
+          {group.title}
+        </h3>
+        <ul>
+          {rows.map((material) => {
+            const share = plant.recipe[material];
+            const label = <><span>{materialName(material)}</span><span data-recipe-share={share}>{share} %</span></>;
+            return (
+              <li key={material}>
+                {onPick ? (
+                  <button
+                    className="atelier-recipe-line"
+                    type="button"
+                    data-id={material}
+                    data-recipe-motion={material}
+                    aria-pressed={current === material}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") onPick(material);
+                    }}
+                    onFocus={() => onPick(material)}
+                    onClick={(event) => onRowClick?.(material, event.currentTarget)}
+                  >{label}</button>
+                ) : <span className="atelier-recipe-line">{label}</span>}
+                {note === material && (
+                  <div className="atelier-recipe-note">
+                    <p>{selectionCopy(plant, material)}</p>
+                    <button type="button" className="atelier-caption-link" onClick={() => onRead?.(material)}>
+                      Подробнее о компоненте ↓
+                    </button>
                   </div>
                 )}
               </li>
-            ),
-          )}
+            );
+          })}
         </ul>
-      </details>
-    </>
-  );
+        <span className="atelier-recipe-divider" data-recipe-motion={`${group.id}-divider`} aria-hidden="true" />
+      </div>
+    );
+  });
 }
 
-function MaterialInfo({
-  material,
-  share,
-  onRead,
-}: {
-  material: Material;
-  share: number;
+function LabRecipe({ plant, target, onRead, onSettled }: {
+  plant: Plant;
+  target: Plant;
   onRead: (material: Material) => void;
+  onSettled: (plant: Plant) => void;
 }) {
+  const [selection, setSelection] = useState<{ plant: Plant; material: Material | null; inline?: boolean }>();
+  const activeSelection = selection?.plant === plant ? selection : undefined;
+  const picked = activeSelection?.material;
+  const ingredients = Object.entries(plant.recipe) as [Material, number][];
+  const selected = picked && picked in plant.recipe ? picked : ingredients[0][0];
+  const zone: Zone | null = picked === null || !plant.zones[selected] ? null : selected;
+  const ledger = useRef<HTMLDivElement>(null);
+  const previousLayout = useRef<ReturnType<typeof captureRecipeLayout> | null>(null);
+
+  const beginRecipeMotion = useCallback((next: Plant, duration: number) => {
+    return fadeRecipeChanges(ledger.current, next, duration);
+  }, []);
+
+  const commitRecipe = useCallback((next: Plant, animated: boolean) => {
+    previousLayout.current = animated && plant !== next && ledger.current?.animate
+      ? captureRecipeLayout(ledger.current)
+      : null;
+    onSettled(next);
+  }, [plant, onSettled]);
+
+  useLayoutEffect(() => {
+    const before = previousLayout.current;
+    previousLayout.current = null;
+    if (!before || !ledger.current) return;
+    return animateRecipeArrival(ledger.current, before);
+  }, [plant]);
+
+  function pick(material: Material | null) {
+    setSelection({ plant, material });
+  }
+
+  function pickFromRow(material: Material, button: HTMLButtonElement) {
+    if (!matchMedia("(max-width: 700px)").matches) {
+      pick(material);
+      return;
+    }
+    const before = button.getBoundingClientRect().top;
+    flushSync(() => setSelection({ plant, material, inline: true }));
+    if (before >= 0 && before < window.innerHeight) {
+      window.scrollBy({ top: button.getBoundingClientRect().top - before, behavior: "instant" });
+      button.nextElementSibling?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }
+
+  function inspect(next: Zone | null) {
+    if (!next) {
+      pick(null);
+      return;
+    }
+    const [material] = regionMaterials(plant, next);
+    if (material) pick(material);
+  }
+
   return (
-    <div className="soil-material-reading">
-      <h3>
-        {materialName(material)} · {share}%
-      </h3>
-      <p>{materials[material][1]}</p>
-      <a
-        className="lab-component-link"
-        href={`#component-${material}`}
-        aria-label={`Подробнее: ${materialName(material)}`}
-        onClick={(event) => {
-          event.preventDefault();
-          onRead(material);
-        }}
-      >
-        Подробнее о компоненте ↓
-      </a>
-    </div>
+    <section className="atelier-lab-recipe" aria-labelledby="mix-title">
+      {plants.map((entry) => (
+        <span key={entry.slug} className="lab-recipe-anchor" id={`rec-${entry.slug}`} aria-hidden="true" />
+      ))}
+      <div className="atelier-lab-lead">
+        <div className="atelier-lab-reserve">
+          {plants.map((entry) => (
+            <span className="atelier-lab-title atelier-lab-measure" key={entry.slug} aria-hidden="true">Смесь для {entry.gen}</span>
+          ))}
+          <h2 id="mix-title" className="atelier-lab-title">Смесь для {plant.gen}</h2>
+        </div>
+        <div className="atelier-lab-reserve">
+          {plants.map((entry) => (
+            <span className="atelier-lab-purpose atelier-lab-measure" key={entry.slug} aria-hidden="true">{mixes[entry.slug]}</span>
+          ))}
+          <p id="mix-purpose" className="atelier-lab-purpose">{mixes[plant.slug]}</p>
+        </div>
+      </div>
+      <div className="atelier-lab-spread">
+        <figure className="lab-map">
+          <LabSoilMorph
+            displayed={plant}
+            target={target}
+            active={zone}
+            onInspect={inspect}
+            onMorphStart={beginRecipeMotion}
+            onSettled={commitRecipe}
+          />
+          <figcaption className="atelier-lab-caption">
+            <div className="atelier-caption-stack" id="material-info" aria-live="polite">
+              {ingredients.map(([material, share]) => (
+                <div key={material} aria-hidden={selected !== material} data-active={selected === material}>
+                  <h3>{materialName(material)} · {share} %</h3>
+                  <p>{selectionCopy(plant, material)}</p>
+                </div>
+              ))}
+            </div>
+            <button type="button" className="atelier-caption-link" onClick={() => onRead(selected)}>
+              Подробнее о компоненте ↓
+            </button>
+          </figcaption>
+        </figure>
+        <aside className="atelier-lab-ingredients">
+          <div id="lab-list" className="atelier-lab-reserve">
+            {plants.map((entry) => (
+              <div className="atelier-lab-measure" key={entry.slug} aria-hidden="true"><RecipeRows plant={entry} /></div>
+            ))}
+            <div ref={ledger}>
+              <RecipeRows
+                plant={plant}
+                current={selected}
+                note={activeSelection?.inline ? selected : undefined}
+                onPick={pick}
+                onRowClick={pickFromRow}
+                onRead={onRead}
+              />
+            </div>
+          </div>
+          <p>Выбери участок фото или строку состава.</p>
+          <div className="atelier-lab-reserve atelier-lab-return">
+            {plants.map((entry) => (
+              <span className="atelier-lab-product atelier-lab-measure" key={entry.slug} aria-hidden="true">Грунт для {entry.gen} в коллекции <span>→</span></span>
+            ))}
+            <JourneyLink
+              className="atelier-lab-product"
+              id="lab-product"
+              href={`/?plant=${plant.slug}#soils`}
+              onClick={() => reachGoal("lab-to-collectio", { plant_slug: plant.slug })}
+            >Грунт для {plant.gen} в коллекции <span aria-hidden="true">→</span></JourneyLink>
+          </div>
+        </aside>
+      </div>
+    </section>
   );
 }

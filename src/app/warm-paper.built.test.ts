@@ -58,7 +58,7 @@ suite("Статический экспорт «Тёплой бумаги»", () 
   });
 
   it("в собранных товарах и лаборатории видны реальные растения и доли", () => {
-    expect(render("/lab").querySelector('#lab-mix-photo')?.getAttribute("src")).toContain("lab-soil/monstera.webp");
+    expect(render("/lab").querySelector("#lab-map image")?.getAttribute("href")).toContain("soil-monstera.webp");
     for (const plant of plants) {
       const product = render(`/collectio/${plant.slug}`);
       expect(product.querySelector("h1")?.textContent).toBe(`Бокс для ${plant.gen}`);

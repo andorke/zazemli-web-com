@@ -55,7 +55,7 @@ function gitLastModified(sources: string[]): Date | undefined {
 }
 
 /* 12 индексируемых страниц: главная, lab, guide, privacy, terms + 7 страниц товара.
-   /diary-signup (вход только по QR) и редирект-страница /collectio намеренно отсутствуют. */
+   Страница подписки /diary-signup и редирект /collectio исключены из sitemap. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const productLastMod = gitLastModified(productSources);
   return [

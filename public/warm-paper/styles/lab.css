@@ -638,3 +638,34 @@ details[open] > summary::after {
   outline: 2px solid var(--ink);
   outline-offset: 6px;
 }
+
+.lab-soil-morph {
+  position: relative;
+  aspect-ratio: 920 / 660.307692;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.lab-soil-morph > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lab-soil-morph > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 70ms linear;
+}
+
+.lab-soil-morph > canvas[data-animating] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-soil-morph > canvas { transition: none; }
+}

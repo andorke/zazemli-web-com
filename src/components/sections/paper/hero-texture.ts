@@ -1,4 +1,4 @@
-import { soilPhotoViewport as view, type SoilBounds } from "./soil-geometry";
+import { labPhotoViewport as view, type SoilBounds } from "./soil-geometry";
 
 type Skin = { image: HTMLImageElement | HTMLCanvasElement; bounds: SoilBounds };
 type Track = { from: SoilBounds; to: SoilBounds };
@@ -16,7 +16,7 @@ const vertexSource = `
 `;
 
 const fragmentSource = `
-  precision mediump float;
+  precision highp float;
   uniform sampler2D previousPhoto;
   uniform sampler2D nextPhoto;
   uniform vec4 previousCrop;
@@ -31,16 +31,13 @@ const fragmentSource = `
   }
 
   void main() {
-    // A slight push in follows the moving seam and settles on the new photo.
-    float swell = sin(3.141593 * progress);
-    vec2 position = (uv - vec2(.52, .48)) / (1.0 + .045 * swell) + vec2(.52, .48);
     float bend = (uv.x - .5) * .31 + (uv.y - .5) * .25
       + .04 * sin(uv.y * 8.0 + uv.x * 3.0);
     float front = progress - .5 + direction * bend;
     float nearSeam = 1.0 - smoothstep(.04, .21, abs(front));
     vec2 flowAtSeam = drift * (.62 + .38 * nearSeam);
-    vec3 oldColor = soil(previousPhoto, previousCrop, position - flowAtSeam * progress);
-    vec3 newColor = soil(nextPhoto, nextCrop, position + flowAtSeam * (1.0 - progress));
+    vec3 oldColor = soil(previousPhoto, previousCrop, uv - flowAtSeam * progress);
+    vec3 newColor = soil(nextPhoto, nextCrop, uv + flowAtSeam * (1.0 - progress));
     float texture = dot(newColor - oldColor, vec3(.299, .587, .114));
     // Let the boundary follow the irregular edges of the real grains.
     float amount = smoothstep(-.075, .075, front + texture * .08 * nearSeam);
@@ -107,11 +104,8 @@ function driftField(points: Float32Array, field: Float32Array, tracks: Track[], 
   }
 }
 
-function makeSurface(width: number, height: number) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false });
+function makeSurface(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false });
   if (!gl) return null;
   const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
   const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
@@ -168,7 +162,7 @@ function makeSurface(width: number, height: number) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform1i(gl.getUniformLocation(program, name), i);
   }
-  gl.viewport(0, 0, width, height);
+  gl.viewport(0, 0, canvas.width, canvas.height);
 
   return {
     get lost() { return gl.isContextLost(); },
@@ -186,22 +180,27 @@ function makeSurface(width: number, height: number) {
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, field);
       gl.uniform1f(progressUniform, progress);
       gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
-      return canvas;
+      return true;
     },
   };
 }
 
 const surfaces = new WeakMap<HTMLCanvasElement, ReturnType<typeof makeSurface>>();
 
+export function prepareSoilTexture(canvas: HTMLCanvasElement) {
+  let surface = surfaces.get(canvas);
+  if (surface === undefined || surface?.lost) {
+    surface = makeSurface(canvas);
+    surfaces.set(canvas, surface);
+  }
+  return surface;
+}
+
 export function soilTexture(
   canvas: HTMLCanvasElement, from: Skin, to: Skin, tracks: Track[], direction: number,
 ) {
-  let surface = surfaces.get(canvas);
-  if (surface === undefined || surface?.lost) {
-    surface = makeSurface(canvas.width, canvas.height);
-    surfaces.set(canvas, surface);
-  }
+  const surface = prepareSoilTexture(canvas);
   if (!surface) return null;
   surface.load(from, to, direction);
-  return (progress: number) => surface.lost ? null : surface.draw(tracks, progress);
+  return (progress: number) => !surface.lost && surface.draw(tracks, progress);
 }

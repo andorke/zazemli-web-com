@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { plants } from "../src/content/paper/catalog";
 
 test.beforeEach(async ({ page }) => {
@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function fillEmail(page: Page, email: string) {
+async function fillEmail(page: Page | Locator, email: string) {
   await page.getByRole("textbox", { name: "Твоя почта" }).fill(email);
   for (const box of await page.getByRole("checkbox").all()) await box.check();
 }
@@ -20,14 +20,14 @@ test("брендовый вход: главное меню, каталог, ма
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Заземли растение. Заземли себя.",
   );
-  await expect(page.locator("main > section").first()).toHaveClass("hero");
+  await expect(page.locator("main > section").first()).toHaveClass(/\bhero\b/);
   await page.locator("#targets [data-key=bark]").focus();
   await expect(page.locator("#sample")).toContainText("Сосновая кора");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#sample")).toHaveText(/Выбери материал/);
+  await expect(page.locator("#sample")).toHaveText(/Что в смеси/);
   await page
     .getByRole("banner")
-    .getByRole("link", { name: "Боксы", exact: true })
+    .getByRole("link", { name: "Коллекция", exact: true })
     .click();
   await expect(page.locator("#formats-title")).toBeFocused();
   await expect(
@@ -36,79 +36,36 @@ test("брендовый вход: главное меню, каталог, ма
   await expect(page.locator("#kit-legend")).toHaveText("Что входит в бокс");
 });
 
-test("шапка ждёт новую раскладку и переносит выделенный материал", async ({ page }) => {
-  let releasePhoto!: () => void;
-  const photoReady = new Promise<void>((resolve) => { releasePhoto = resolve; });
-  await page.route("**/soil-ficus.webp", async (route) => {
-    await photoReady;
-    await route.continue();
-  });
-
-  try {
-    await page.goto("/");
-    const hero = page.locator(".hero");
-    const choices = hero.getByRole("group", { name: "Раскладки грунта" });
-    const ficus = choices.getByRole("button", { name: "Фикус", exact: true });
-    await expect(ficus).toBeEnabled();
-    await expect(choices.getByRole("button")).toHaveCount(plants.length);
-    await hero.locator("#targets [data-key=bark]").focus();
-    await expect(hero.locator("#sample")).toContainText("Сосновая кора");
-
-    const image = hero.locator("#mosaic image");
-    const stage = hero.locator(".material-stage");
-    await ficus.scrollIntoViewIfNeeded();
-    const before = await stage.boundingBox();
-    const requested = page.waitForRequest("**/soil-ficus.webp");
-    await ficus.click();
-    await requested;
-    await expect(image).toHaveAttribute("href", /soil-anthurium\.webp$/);
-
-    releasePhoto();
-    await expect(ficus).toHaveAttribute("aria-pressed", "true");
-    await expect(hero).toHaveAttribute("data-plant", "ficus");
-    await expect(hero.locator("#targets [data-key=bark]")).toHaveAttribute("aria-pressed", "true");
-    await expect(hero.locator(".soil-highlight[data-visible=true]")).toHaveCount(1);
-    expect(await stage.boundingBox()).toEqual(before);
-  } finally {
-    releasePhoto();
-  }
-});
-
-test("фото в шапке скруглено сверху справа", async ({ page }) => {
+test("первый экран Ателье меняет раскладки внутри одной рамки", async ({ page }) => {
   await page.goto("/");
-  const stage = page.locator(".material-stage");
-  const hits = await stage.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    const mobile = innerWidth < 700;
-    const bevelX = rect.left + rect.width * (mobile ? 1 : .86);
-    const bevelY = rect.top + rect.height * (mobile ? .93 : 1);
-    return [
-      [rect.left + 2, rect.top + 2],
-      [rect.right - 2, rect.top + 2],
-      [bevelX - 2, bevelY - 2],
-      [rect.left + 2, rect.bottom - 2],
-      [rect.left + rect.width / 2, rect.top + rect.height / 2],
-    ].map(([x, y]) => element.contains(document.elementFromPoint(x, y)));
-  });
-  expect(hits).toEqual([true, false, true, true, true]);
+  const stage = page.locator(".atelier-hero");
+  const photo = stage.locator("#mosaic image");
+  await expect(photo).toHaveAttribute("href", /soil-anthurium\.webp$/);
+  const frame = await stage.locator("#stage").boundingBox();
+  await expect(photo).toHaveAttribute("href", /soil-zamioculcas\.webp$/);
+  expect(await stage.locator("#stage").boundingBox()).toEqual(frame);
+  await expect(stage.locator("canvas")).toHaveCount(0);
+  await expect(stage.getByRole("link", { name: /Выбрать грунт/ })).toHaveAttribute("href", "#formats");
 });
 
-test("быстрый тап в шапке сразу перенаправляет уже начатый морф", async ({ page }) => {
+test("быстрый выбор в лаборатории перенаправляет уже начатый морф", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
-  const hero = page.locator(".hero");
-  const choices = hero.getByRole("group", { name: "Раскладки грунта" });
+  await page.goto("/lab#rec-monstera");
+  const choices = page.locator("#lab-plant-picker");
   const ficus = choices.getByRole("button", { name: "Фикус", exact: true });
   const monstera = choices.getByRole("button", { name: "Монстера", exact: true });
-  const canvas = hero.locator(".hero-morph");
+  const stage = page.locator("[data-soil-morph=lab]");
+  const canvas = stage.locator("canvas[data-animating]");
   await expect(ficus).toBeEnabled();
 
   await page.evaluate(async () => {
-    await Promise.all(["ficus", "monstera"].map((slug) => {
-      const photo = new Image();
-      photo.src = `/warm-paper/assets/soil-${slug}.webp`;
-      return photo.decode();
-    }));
+    await Promise.all(["ficus", "monstera"].flatMap((slug) =>
+      [`soil-${slug}`, `lab-soil/${slug}`].map((file) => {
+        const photo = new Image();
+        photo.src = `/warm-paper/assets/${file}.webp`;
+        return photo.decode();
+      }),
+    ));
   });
   const now = new Date();
   await page.clock.install({ time: now });
@@ -118,14 +75,12 @@ test("быстрый тап в шапке сразу перенаправляе�
   await expect(canvas).toHaveAttribute("data-animating", "true");
   await page.clock.runFor(160);
   await monstera.dispatchEvent("click");
-  await expect(monstera).toHaveAttribute("data-pending", "true");
+  await expect(monstera).toHaveAttribute("aria-pressed", "true");
   await page.clock.runFor(560);
   await expect(canvas).toHaveAttribute("data-animating", "true", { timeout: 1000 });
-  await page.clock.runFor(200);
-
-  await expect(hero).toHaveAttribute("data-plant", "monstera");
-  await expect(monstera).toHaveAttribute("aria-pressed", "true");
-  await expect(canvas).not.toHaveAttribute("data-animating");
+  await page.clock.runFor(170);
+  await expect(stage).toHaveAttribute("data-plant", "monstera");
+  await expect(canvas).toHaveCount(0);
 });
 
 test("рамка материала плавно переходит к другой области на главной и в лаборатории", async ({ page }) => {
@@ -179,12 +134,12 @@ test("рамка материала плавно переходит к друг�
 
 test("клик по материалу на главной не рисует системную рамку", async ({ page }) => {
   await page.goto("/");
-  const moss = page.locator("#mosaic [data-key=moss]");
-  await moss.click();
-  await expect(moss).toBeFocused();
-  await expect(moss).toHaveAttribute("aria-pressed", "true");
-  await expect(moss).toHaveCSS("outline-style", "none");
-  await expect(moss).toHaveCSS("stroke", "none");
+  const bark = page.locator("#mosaic [data-key=bark]");
+  await bark.click();
+  await expect(bark).toBeFocused();
+  await expect(bark).toHaveAttribute("aria-pressed", "true");
+  await expect(bark).toHaveCSS("outline-style", "none");
+  await expect(bark).toHaveCSS("stroke", "none");
   await expect(page.locator("#mosaic .soil-highlight")).toHaveCSS("opacity", "1");
 });
 
@@ -201,12 +156,12 @@ test("семь растений: цены и фото бокса и грунта
     );
     await expect(page.locator(".direct-box-shot.is-current")).toHaveAttribute(
       "src",
-      `/warm-paper/assets/scene-${plant.slug}.webp`,
+      `/warm-paper/assets/box-print/box-${plant.slug}-960.webp`,
     );
     await expect(page.locator(".box-price-pair")).toHaveCount(
       plant.volume.length,
     );
-    await expect(page.locator(".buy-action")).toHaveAttribute(
+    await expect(page.locator(".atelier-stock")).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -217,9 +172,9 @@ test("семь растений: цены и фото бокса и грунта
       `Грунт для ${plant.gen}`,
     );
     await expect(page.locator("#soil-pouch")).toBeVisible();
-    await expect(page.locator("#box-image-base")).toHaveAttribute(
+    await expect(page.locator('.atelier-kit-list li[data-component="mix"] img')).toHaveAttribute(
       "src",
-      `/warm-paper/assets/kit-${plant.slug}.webp`,
+      `/warm-paper/assets/box-grid/soil-${plant.slug}.webp`,
     );
     await page
       .getByRole("button", { name: "Бокс для пересадки", exact: true })
@@ -264,8 +219,7 @@ test("подарок: из товарной страницы видны комп
     "src",
     /box-photo\/ficus\.webp/,
   );
-  await page.locator(".part-tile[data-component=envelope] button").click();
-  await expect(page.locator("#kit-reading")).toContainText(
+  await expect(page.locator('.atelier-kit-list li[data-component="envelope"]')).toContainText(
     "Перчатки для работы с грунтом.",
   );
   await page
@@ -320,7 +274,7 @@ test("галерея держит текущий кадр, пока загруж
     await expect(current).toHaveJSProperty("complete", true);
     await second.click();
     await expect(first).toHaveAttribute("aria-pressed", "true");
-    await expect(current).toHaveAttribute("src", /scene-ficus\.webp$/);
+    await expect(current).toHaveAttribute("src", /box-ficus-960\.webp$/);
 
     releasePhoto();
     await expect(second).toHaveAttribute("aria-pressed", "true");
@@ -328,7 +282,7 @@ test("галерея держит текущий кадр, пока загруж
     await expect(current).toBeVisible();
     await expect(current).toHaveJSProperty("complete", true);
     await first.click();
-    await expect(current).toHaveAttribute("src", /scene-ficus\.webp$/);
+    await expect(current).toHaveAttribute("src", /box-ficus-960\.webp$/);
   } finally {
     releasePhoto();
   }
@@ -337,7 +291,7 @@ test("галерея держит текущий кадр, пока загруж
 test("смена растения ждёт фото и учитывает последний выбор", async ({ page }) => {
   let releasePhoto!: () => void;
   const photoReady = new Promise<void>((resolve) => { releasePhoto = resolve; });
-  await page.route("**/scene-ficus.webp", async (route) => {
+  await page.route("**/box-print/box-ficus-*.webp", async (route) => {
     await photoReady;
     await route.continue();
   });
@@ -347,10 +301,10 @@ test("смена растения ждёт фото и учитывает пос
     const photo = page.locator(".direct-box-shot.is-current");
     await expect(photo).toHaveJSProperty("complete", true);
     await chips.getByRole("button", { name: "Фикус", exact: true }).click();
-    await expect(photo).toHaveAttribute("src", /scene-monstera\.webp$/);
+    await expect(photo).toHaveAttribute("src", /box-monstera-960\.webp$/);
     await chips.getByRole("button", { name: "Антуриум", exact: true }).click();
-    await expect(photo).toHaveAttribute("src", /scene-anthurium\.webp$/);
-    const oldResponse = page.waitForResponse("**/scene-ficus.webp");
+    await expect(photo).toHaveAttribute("src", /box-anthurium-960\.webp$/);
+    const oldResponse = page.waitForResponse("**/box-print/box-ficus-*.webp");
     releasePhoto();
     await (await oldResponse).finished();
     await expect(chips.getByRole("button", { name: "Антуриум", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -360,13 +314,13 @@ test("смена растения ждёт фото и учитывает пос
   }
 });
 
-test("смена формата ждёт маску фото и сохраняет положение карточки", async ({ page }, testInfo) => {
-  let releaseMask!: () => void;
-  const maskReady = new Promise<void>((resolve) => {
-    releaseMask = resolve;
+test("смена формата ждёт товарное фото и сохраняет положение карточки", async ({ page }, testInfo) => {
+  let releasePhoto!: () => void;
+  const photoReady = new Promise<void>((resolve) => {
+    releasePhoto = resolve;
   });
-  await page.route("**/shape-monstera.webp", async (route) => {
-    await maskReady;
+  await page.route("**/soil-still-life/soil-monstera*.webp", async (route) => {
+    await photoReady;
     await route.continue();
   });
   try {
@@ -380,7 +334,7 @@ test("смена формата ждёт маску фото и сохраняе
     await expect(page.locator(".direct-box-shot.is-current")).toHaveJSProperty("complete", true);
     await expect(soil).toBeEnabled();
     await page.evaluate(() => window.scrollBy({ top: 75, behavior: "instant" }));
-    const geometry = () => page.evaluate(() => ["scroll", ".direct-formats", ".direct-photo-window", ".buy-action", ".direct-details"].map((selector) => {
+    const geometry = () => page.evaluate(() => ["scroll", ".direct-formats", ".direct-photo-window", ".direct-details"].map((selector) => {
       if (selector === "scroll") return [Math.round(scrollY)];
       const { x, y, width, height } = document.querySelector(selector)!.getBoundingClientRect();
       return [x, y, width, ...(selector === ".direct-details" ? [] : [height])].map(Math.round);
@@ -389,40 +343,41 @@ test("смена формата ждёт маску фото и сохраняе
     if (testInfo.project.name === "mobile") {
       const photo = (await page.locator(".direct-photo-frame").boundingBox())!;
       const formats = (await page.locator(".direct-formats").boundingBox())!;
-      expect(photo.width).toBeCloseTo(formats.width, 0);
+      expect(photo.width).toBeGreaterThanOrEqual(formats.width);
+      expect(photo.width / photo.height).toBeCloseTo(3 / 4, 2);
     }
     await soil.evaluate((button: HTMLElement) => button.click());
     await expect(box).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".direct-box-shot.is-current")).toBeVisible();
-    releaseMask();
+    releasePhoto();
     await expect(soil).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#soil-pouch")).toHaveJSProperty("complete", true);
     await expect.poll(geometry).toEqual(before);
   } finally {
-    releaseMask();
+    releasePhoto();
   }
 });
 
-test("состав грунта показывает прежнюю раскладку до загрузки следующей", async ({
+test("состав грунта меняется вместе с готовым товарным фото", async ({
   page,
 }) => {
   let releaseMap!: () => void;
   const mapReady = new Promise<void>((resolve) => {
     releaseMap = resolve;
   });
-  await page.route("**/soil-ficus.webp", async (route) => {
+  await page.route("**/soil-still-life/soil-ficus*.webp", async (route) => {
     await mapReady;
     await route.continue();
   });
 
   try {
     await page.goto("/?plant=monstera#soils");
-    const map = page.locator("#catalog-mosaic image");
-    await expect(map).toHaveAttribute("href", /soil-monstera\.webp$/);
+    const photo = page.locator("#soil-pouch");
+    await expect(photo).toHaveAttribute("src", /soil-monstera\.webp$/);
     await page.locator(".direct-soil").evaluate((panel) =>
       panel.scrollIntoView({ block: "start", behavior: "instant" }),
     );
-    const requested = page.waitForRequest("**/soil-ficus.webp");
+    const requested = page.waitForRequest("**/soil-still-life/soil-ficus*.webp");
     const ficus = page.locator('.direct-chips [data-slug="ficus"]');
     await expect(ficus).toBeEnabled();
     await ficus.evaluate(
@@ -430,12 +385,12 @@ test("состав грунта показывает прежнюю раскла
     );
     await requested;
 
-    await expect(map).toHaveAttribute("href", /soil-monstera\.webp$/);
-    await expect(page.locator('.direct-material[data-material="moss"]')).toBeVisible();
+    await expect(photo).toHaveAttribute("src", /soil-monstera\.webp$/);
+    await expect(page.locator('#direct-recipe [data-material="moss"]')).toBeVisible();
     releaseMap();
-    await expect(map).toHaveAttribute("href", /soil-ficus\.webp$/);
-    await expect(page.locator('.direct-material[data-material="moss"]')).toHaveCount(0);
-    await expect(page.locator('.direct-material[data-material="peat"] strong')).toHaveText(
+    await expect(photo).toHaveAttribute("src", /soil-ficus\.webp$/);
+    await expect(page.locator('#direct-recipe [data-material="moss"]')).toHaveCount(0);
+    await expect(page.locator('#direct-recipe [data-material="peat"] strong')).toHaveText(
       `${plants.find((plant) => plant.slug === "ficus")!.recipe.peat}%`,
     );
   } finally {
@@ -445,13 +400,11 @@ test("состав грунта показывает прежнюю раскла
 
 test("рецепт из старого QR ведёт к тому же грунту", async ({ page }) => {
   await page.goto("/lab?utm_source=guide#rec-anthurium");
-  await expect(
-    page.getByRole("img", { name: "Готовый грунт для антуриума" }),
-  ).toBeVisible();
+  await expect(page.locator("#lab-map image")).toHaveAttribute("href", /soil-anthurium\.webp$/);
   await page.locator("#lab-zones [data-region=humus]").focus();
-  await expect(page.locator("#material-info")).toContainText("Биогумус · 5%");
+  await expect(page.locator('#material-info [data-active="true"]')).toContainText("Биогумус · 5 %");
   await page
-    .getByRole("link", { name: /Грунт для антуриума в каталоге/ })
+    .getByRole("link", { name: /Грунт для антуриума в коллекции/ })
     .click();
   await expect(
     page.getByRole("heading", { name: "Грунт для антуриума", exact: true }),
@@ -459,30 +412,28 @@ test("рецепт из старого QR ведёт к тому же грунт
   expect(new URL(page.url()).searchParams.get("utm_source")).toBe("guide");
 });
 
-test("лаборатория меняет смесь после обоих фото и сохраняет открытый состав", async ({ page }) => {
+test("лаборатория ждёт фото и показывает состав рядом с раскладкой", async ({ page }) => {
   let release!: () => void;
   const ready = new Promise<void>((resolve) => { release = resolve; });
-  const nextImages = /\/(?:lab-soil\/ficus|soil-ficus)\.webp$/;
-  let requested = 0;
+  const nextImages = "**/soil-ficus.webp";
   await page.route(nextImages, async (route) => {
-    requested++;
     await ready;
     await route.continue();
   });
   try {
     await page.goto("/lab");
-    const details = page.locator("details.materials");
-    await details.locator("summary").click();
+    const details = page.locator("#lab-list");
     const map = page.locator("#lab-map image");
+    const requested = page.waitForRequest(nextImages);
     await page.locator('button[data-plant="ficus"]').click();
-    await expect.poll(() => requested).toBe(2);
+    await requested;
     await expect(page.locator("#mix-title")).toHaveText("Смесь для монстеры");
     await expect(map).toHaveAttribute("href", /soil-monstera\.webp$/);
-    await expect(details).toHaveJSProperty("open", true);
+    await expect(details.getByRole("button", { name: /сфагнум/i })).toBeVisible();
     release();
     await expect(page.locator("#mix-title")).toHaveText("Смесь для фикуса");
     await expect(map).toHaveAttribute("href", /soil-ficus\.webp$/);
-    await expect(details).toHaveJSProperty("open", true);
+    await expect(details.getByRole("button", { name: /сфагнум/i })).toHaveCount(0);
   } finally {
     release();
   }
@@ -491,9 +442,11 @@ test("лаборатория меняет смесь после обоих фо�
 test("смена растения на товарной странице сохраняет положение каталога", async ({ page }) => {
   await page.goto("/collectio/monstera?utm_source=check");
   await expect(page.locator(".launch-cookie")).toBeHidden();
+  const ficus = page.locator('.direct-chips [data-slug="ficus"]');
+  await expect(ficus).toBeEnabled();
   await page.evaluate(() => window.scrollTo({ top: 160, behavior: "instant" }));
   const before = await page.evaluate(() => window.scrollY);
-  await page.locator('.direct-chips [data-slug="ficus"]').evaluate(
+  await ficus.evaluate(
     (button: HTMLElement) => button.click(),
   );
   await expect(page).toHaveURL(/\/collectio\/ficus\?utm_source=check$/);
@@ -503,7 +456,7 @@ test("смена растения на товарной странице сох�
 
 test("оглавление гайда отмечает и фокусирует открытый шаг", async ({ page }) => {
   await page.goto("/guide");
-  const link = page.locator('.guide-outline a[href="#step-03"]');
+  const link = page.locator('#guide-outline a[href="#step-03"]');
   await link.click();
   await expect(page).toHaveURL(/#step-03$/);
   await expect(link).toHaveAttribute("aria-current", "location");
@@ -547,7 +500,7 @@ test("гайд: полная замена по QR, старый адрес и о
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Как пересадить растение",
   );
-  await expect(page.locator(".guide-step")).toHaveCount(5);
+  await expect(page.locator(".guide-chapter")).toHaveCount(5);
   await expect(
     page.getByText("Осмотри ком целиком", { exact: false }),
   ).toHaveCount(0);
@@ -583,6 +536,9 @@ test("дневник: успех зависит от подтверждённо�
   );
   await fillEmail(page, "diary@example.test");
   await page.getByRole("button", { name: "Подписаться на дневник →" }).click();
+  const receipt = page.getByRole("dialog", { name: "Спасибо за подписку" });
+  await expect(receipt).toContainText("diary@example.test");
+  await receipt.getByRole("button", { name: "Закрыть" }).click();
   await expect(page.locator("[data-launch-result=diary]")).toContainText(
     "На diary@example.test будут приходить письма серии «Дневник растения».",
   );
@@ -616,6 +572,7 @@ test("дневник: ошибка сохраняет ввод, повтор с�
   await expect(page.locator("[data-launch-result]")).toHaveCount(0);
   fail = false;
   await submit.click();
+  await page.getByRole("dialog", { name: "Твой адрес уже в списке" }).getByRole("button", { name: "Закрыть" }).click();
   await expect(
     page.getByRole("heading", { name: "Этот адрес уже в списке" }),
   ).toBeVisible();
@@ -650,8 +607,8 @@ test("лист ожидания: известное растение откры�
     return route.abort();
   });
   await page.goto("/#boxes");
-  const wish = page.locator("#box-wish");
-  await wish.locator("summary").click();
+  await page.getByRole("button", { name: "Нет твоего растения?" }).click();
+  const wish = page.getByRole("dialog", { name: "Нет твоего растения?" });
   await wish.getByRole("textbox", { name: "Название растения" }).fill("Фикус");
   await wish.getByRole("button", { name: "Дальше →" }).click();
   await expect(page.locator("#direct-product-title")).toHaveText(
@@ -680,22 +637,22 @@ test("лист ожидания: два шага, email, растение и в�
     return route.fulfill({ status: 201, json: { saved: true, mode: "live" } });
   });
   await page.goto("/#soils");
-  const wish = page.locator("#plant-wish");
-  await wish.locator("summary").click();
-  await wish
-    .getByRole("textbox", { name: "Название растения" })
-    .fill("Калатея");
-  const next = wish.getByRole("button", { name: "Дальше →" });
-  await next.click();
+  const opener = page.getByRole("button", { name: "Нет твоего растения?" });
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toHaveAccessibleName("Сообщить, когда появится грунт?");
-  await expect(page.getByRole("textbox", { name: "Твоя почта" })).toBeFocused();
+  async function enterName() {
+    await opener.click();
+    await expect(dialog).toHaveAccessibleName("Нет твоего растения?");
+    await dialog.getByRole("textbox", { name: "Название растения" }).fill("Калатея");
+    await dialog.getByRole("button", { name: "Дальше →" }).click();
+    await expect(dialog).toHaveAccessibleName("Растение записали");
+  }
+  await enterName();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  await expect(next).toBeFocused();
-  await next.click();
-  await fillEmail(page, "plant@example.test");
-  await dialog.getByRole("button", { name: "Записать меня →" }).click();
+  await expect(opener).toBeFocused();
+  await enterName();
+  await fillEmail(dialog, "plant@example.test");
+  await dialog.getByRole("button", { name: "Сообщить о появлении" }).click();
   await expect(dialog.locator("[data-launch-result]")).toContainText(
     "Растение: Калатея",
   );
@@ -703,7 +660,7 @@ test("лист ожидания: два шага, email, растение и в�
     "На plant@example.test придёт одно письмо",
   );
   await dialog.getByRole("button", { name: "Вернуться к каталогу" }).click();
-  await expect(next).toBeFocused();
+  await expect(opener).toBeFocused();
 });
 
 test("печатный вход и повторная покупка сохраняют query", async ({ page }) => {
@@ -751,7 +708,7 @@ test("документы и отзыв согласия доступны из п
   expect(
     await page.evaluate(() => localStorage.getItem("zazemli-consent")),
   ).toBe("necessary");
-  await footer.getByRole("link", { name: "Конфиденциальность" }).click();
+  await footer.getByRole("link", { name: "Политика конфиденциальности" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "обработки персональных данных",
   );
@@ -760,7 +717,7 @@ test("документы и отзыв согласия доступны из п
   ).toBeVisible();
 });
 
-test("основные страницы помещаются в экран, QR-дневник вне навигации", async ({
+test("основные страницы помещаются в экран, ссылка на дневник есть в подвале", async ({
   page,
   request,
 }) => {
@@ -779,13 +736,8 @@ test("основные страницы помещаются в экран, QR-�
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBeTruthy();
-    expect(
-      await page
-        .locator(
-          'header a[href="/diary-signup"], footer a[href="/diary-signup"]',
-        )
-        .count(),
-    ).toBe(0);
+    await expect(page.locator('header a[href="/diary-signup"]')).toHaveCount(0);
+    await expect(page.locator('footer a[href="/diary-signup"]')).toHaveCount(1);
   }
   const sitemap = await request.get("/sitemap.xml");
   expect(await sitemap.text()).not.toContain("/diary-signup");

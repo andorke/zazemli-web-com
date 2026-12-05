@@ -341,8 +341,8 @@
 :root[data-paper-consent="saved"] .launch-cookie[data-before-hydration] {
   display: none;
 }
-:root[data-paper-waiting-for^="lab-"] :is(.lab-mix-photo, .lab-plant-picker, .lab-board, .materials, #lab-product),
-:root[data-paper-waiting-for^="catalog-"] .direct-catalog :is(.direct-chips, .direct-formats, .direct-photo-window > *, .direct-photo-controls, .direct-product-copy, .direct-details) {
+:root[data-paper-waiting-for^="lab-"] :is(.lab-plant-picker, .atelier-lab-recipe),
+:root[data-paper-waiting-for^="catalog-"] .direct-catalog :is(.direct-chips, .direct-formats, .direct-photo-window > *, .direct-photo-controls, .atelier-product-heading, .direct-product-copy, .direct-details) {
   visibility: hidden;
 }
 
@@ -434,7 +434,10 @@ svg:has(:is(.soil-target, .lab-target):focus-visible) .soil-highlight[data-visib
   :root:active-view-transition-type(diary-result) .launch-diary .launch-result {
     animation: none;
   }
-  ::view-transition-group(plant-photo),
+  ::view-transition-group(plant-photo) {
+    animation: none;
+    overflow: clip;
+  }
   ::view-transition-group(lab-photo) {
     animation-duration: 260ms;
     animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);

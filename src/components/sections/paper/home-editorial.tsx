@@ -1,82 +1,28 @@
-// Источник разметки: утверждённая передача «Тёплая бумага», eb3276d.
-/* eslint-disable @next/next/no-img-element -- Оригинальные размеры и кадрирование эталона. */
+// Источник разметки: утверждённый патч «Ателье», e8a4d74.
 import { JourneyLink } from "./journey-link";
 
 export function HomeProperties() {
   return (
-    <section
-      className={"roots section"}
-      id={"properties"}
-      aria-labelledby={"roots-title"}
-    >
-      <h2 id={"roots-title"} className={"visually-hidden"}>
-        Свойства грунта
-      </h2>
-      <div className={"soil-properties"}>
-        <div className={"property-column"}>
-          <div className={"soil-fact"}>
-            <img
-              src={"/warm-paper/assets/macro-foam.webp"}
-              alt={""}
-              width={"64"}
-              height={"64"}
-            />
-            <div>
-              <h3>Рыхлый и зернистый</h3>
-              <p>
-                Крупные частицы смеси оставляют место для воздуха у корней.
-                После полива лишняя вода стекает через отверстия в горшке.
-              </p>
-            </div>
-          </div>
-          <div className={"soil-fact"}>
-            <img
-              src={"/warm-paper/assets/macro-coconut.webp"}
-              alt={""}
-              width={"64"}
-              height={"64"}
-            />
-            <div>
-              <h3>Влагоёмкий</h3>
-              <p>
-                Кокосовые волокна впитывают воду и постепенно отдают её корням.
-                В отдельных рецептах влагу удерживает и мох.
-              </p>
-            </div>
-          </div>
+    <section className="soil-properties-note" id="properties" aria-labelledby="roots-title">
+      <h2 id="roots-title">Свойства грунта</h2>
+      <dl>
+        <div>
+          <dt>Рыхлый и зернистый</dt>
+          <dd>Крупные частицы смеси оставляют место для воздуха у корней. После полива лишняя вода стекает через отверстия в горшке.</dd>
         </div>
-        <div className={"property-column"}>
-          <div className={"soil-fact"}>
-            <img
-              src={"/warm-paper/assets/macro-humus.webp"}
-              alt={""}
-              width={"64"}
-              height={"64"}
-            />
-            <div>
-              <h3>Питательный</h3>
-              <p>
-                Содержит биогумус и цеолит, который удерживает азот и калий.
-              </p>
-            </div>
-          </div>
-          <div className={"soil-fact"}>
-            <img
-              src={"/warm-paper/assets/macro-diatom.webp"}
-              alt={""}
-              width={"64"}
-              height={"64"}
-            />
-            <div>
-              <h3>Долговечный</h3>
-              <p>
-                Даже когда органическая часть смеси оседает, гранулы разных
-                фракций сохраняют форму. Между ними остаётся воздух для корней.
-              </p>
-            </div>
-          </div>
+        <div>
+          <dt>Питательный</dt>
+          <dd>Содержит биогумус и цеолит, который удерживает азот и калий.</dd>
         </div>
-      </div>
+        <div>
+          <dt>Влагоёмкий</dt>
+          <dd>Кокосовые волокна впитывают воду и постепенно отдают её корням. В отдельных рецептах влагу удерживает и мох.</dd>
+        </div>
+        <div>
+          <dt>Долговечный</dt>
+          <dd>Даже когда органическая часть смеси оседает, гранулы разных фракций сохраняют форму. Между ними остаётся воздух для корней.</dd>
+        </div>
+      </dl>
     </section>
   );
 }
@@ -86,6 +32,7 @@ export function HomeBasis() {
     <section className={"basis section"} id={"basis"}>
       <div className={"heading"}>
         <h2>Как мы подбираем состав</h2>
+        <JourneyLink className="basis-lab" href="/lab">Рассмотреть рецепты в лаборатории →</JourneyLink>
       </div>
       <ol>
         <li>
@@ -116,9 +63,6 @@ export function HomeBasis() {
           </p>
         </li>
       </ol>
-      <JourneyLink className={"basis-lab"} href={"/lab"}>
-        Рассмотреть рецепты в лаборатории →
-      </JourneyLink>
     </section>
   );
 }

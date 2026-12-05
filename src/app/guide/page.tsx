@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { GuideFooter, ReadingHeader } from "@/components/sections/paper/chrome-content";
 import { PaperCookies } from "@/components/sections/paper/cookie";
 import { PaperStyle } from "@/components/sections/paper/paper-style";
-import { GuideContent } from "@/components/sections/paper/reading-content";
+import { AtelierGuide } from "@/components/sections/paper/atelier-guide";
+import { AtelierGuideArticle } from "@/components/sections/paper/atelier-guide-article";
 import { JsonLd } from "@/components/site/json-ld";
 import steps from "@/content/paper/guide-steps.json";
 import { openGraphFor } from "@/lib/metadata";
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 export default function GuidePage() {
   return (
     <>
-      <PaperStyle page="guide" />
+      <PaperStyle page="guide" atelierGuide />
       <JsonLd data={{
         "@context": "https://schema.org", "@type": "HowTo", name: title, description,
         step: steps.map(step => ({ "@type": "HowToStep", name: step.name, text: step.text, url: `https://zazemli.com/guide#${step.id}` })),
@@ -27,7 +28,7 @@ export default function GuidePage() {
       <a className="skip" href="#main">К содержанию</a>
       <ReadingHeader section="guide" />
       <PaperCookies />
-      <GuideContent />
+      <AtelierGuide><AtelierGuideArticle /></AtelierGuide>
       <GuideFooter />
     </>
   );

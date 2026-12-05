@@ -1,57 +1,34 @@
 import type { Plant, Zone } from "@/content/paper/catalog";
-import { rectangles, soilBounds, soilPhotoSize, soilPhotoViewport as view, type SoilBounds } from "./soil-geometry";
-
+import { rectangles, soilBounds, soilPhotoSize, labPhotoViewport as view, type SoilBounds } from "./soil-geometry";
 import { soilTexture } from "./hero-texture";
 
-export type SoilSelection = { zone: Zone; index: number };
-type Material = SoilSelection & { bounds: SoilBounds; outline: SoilBounds };
+type Material = { zone: Zone; bounds: SoilBounds };
 type Pair = { from?: Material; to?: Material };
-type Photo = {
-  image: HTMLImageElement | HTMLCanvasElement;
-  bounds: SoilBounds;
-  scaleX: number;
-  scaleY: number;
-};
-type Frame = { photo: Photo; materials: Material[]; selected: Material | null; outlineOpacity: number };
+type Photo = { image: HTMLImageElement | HTMLCanvasElement; bounds: SoilBounds };
+type Frame = { photo: Photo; materials: Material[] };
 
 const duration = 680;
-const mix = (from: number, to: number, t: number) => from + (to - from) * t;
+const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
+const ease = (t: number) => t * t * (3 - 2 * t);
 
-function ease(progress: number, start = 0, end = 1) {
-  const t = Math.max(0, Math.min(1, (progress - start) / (end - start)));
-  return t * t * (3 - 2 * t);
-}
-
-function photoSource(image: HTMLImageElement): Photo {
-  return {
-    image,
-    bounds: { x: 0, y: 0, ...soilPhotoSize },
-    scaleX: image.naturalWidth / soilPhotoSize.width,
-    scaleY: image.naturalHeight / soilPhotoSize.height,
-  };
-}
-
-export function heroFrame(plant: Plant, image: HTMLImageElement, selection: SoilSelection | null): Frame {
+export function heroFrame(plant: Plant, image: HTMLImageElement): Frame {
   const materials = (Object.keys(plant.zones) as Zone[]).flatMap((zone) =>
-    rectangles(plant.zones[zone]).map((rectangle, index) => {
-      const outline = soilBounds(rectangle);
-      const x = Math.max(view.x, outline.x);
-      const y = Math.max(view.y, outline.y);
+    rectangles(plant.zones[zone]).map((rectangle) => {
+      const area = soilBounds(rectangle);
+      const x = Math.max(view.x, area.x);
+      const y = Math.max(view.y, area.y);
       return {
         zone,
-        index,
-        outline,
         bounds: {
           x,
           y,
-          width: Math.min(view.x + view.width, outline.x + outline.width) - x,
-          height: Math.min(view.y + view.height, outline.y + outline.height) - y,
+          width: Math.min(view.x + view.width, area.x + area.width) - x,
+          height: Math.min(view.y + view.height, area.y + area.height) - y,
         },
       };
     }),
   );
-  const selected = materials.find(({ zone, index }) => selection?.zone === zone && selection.index === index) ?? null;
-  return { photo: photoSource(image), materials, selected, outlineOpacity: selected ? 1 : 0 };
+  return { photo: { image, bounds: { x: 0, y: 0, ...soilPhotoSize } }, materials };
 }
 
 function distance(a: SoilBounds, b: SoilBounds) {
@@ -67,7 +44,7 @@ function matchMaterials(from: Frame, to: Frame) {
     if (target) unused.delete(target);
     return target;
   }
-  // Some photos show the same mixture in two distinct areas.
+
   const matched = from.materials.map((material) => ({
     from: material,
     to: takeNearest(material, (candidate) => candidate.zone === material.zone),
@@ -75,8 +52,6 @@ function matchMaterials(from: Frame, to: Frame) {
   const darkSoils: Zone[] = ["dark", "peat", "humus"];
   for (const pair of matched) {
     if (!pair.to && darkSoils.includes(pair.from.zone)) {
-      // The dark base remains visually continuous when a photo shows the
-      // constituents separately and another shows them in the mixture.
       pair.to = takeNearest(pair.from, (candidate) => darkSoils.includes(candidate.zone));
     }
   }
@@ -85,73 +60,45 @@ function matchMaterials(from: Frame, to: Frame) {
   return pairs;
 }
 
-function viewport(ctx: CanvasRenderingContext2D) {
-  const sx = ctx.canvas.width / view.width;
-  const sy = ctx.canvas.height / view.height;
-  ctx.setTransform(sx, 0, 0, sy, -view.x * sx, -view.y * sy);
+function currentMaterials(pairs: Pair[], progress: number) {
+  return pairs.flatMap(({ from, to }) => {
+    if (!from) return to && progress > .38 ? [to] : [];
+    if (!to) return progress < .62 ? [from] : [];
+    return [{
+      zone: progress < .5 ? from.zone : to.zone,
+      bounds: {
+        x: lerp(from.bounds.x, to.bounds.x, progress),
+        y: lerp(from.bounds.y, to.bounds.y, progress),
+        width: lerp(from.bounds.width, to.bounds.width, progress),
+        height: lerp(from.bounds.height, to.bounds.height, progress),
+      },
+    }];
+  });
 }
 
-function paint(ctx: CanvasRenderingContext2D, photo: Photo, crop = view, place = view, opacity = 1) {
-  if (opacity <= 0) return;
+function paint(ctx: CanvasRenderingContext2D, photo: Photo, opacity = 1) {
+  const { image, bounds } = photo;
+  const scaleX = (image instanceof HTMLImageElement ? image.naturalWidth : image.width) / bounds.width;
+  const scaleY = (image instanceof HTMLImageElement ? image.naturalHeight : image.height) / bounds.height;
   ctx.globalAlpha = opacity;
-  ctx.drawImage(photo.image,
-    (crop.x - photo.bounds.x) * photo.scaleX, (crop.y - photo.bounds.y) * photo.scaleY,
-    crop.width * photo.scaleX, crop.height * photo.scaleY,
-    place.x, place.y, place.width, place.height);
+  ctx.drawImage(image, (view.x - bounds.x) * scaleX, (view.y - bounds.y) * scaleY,
+    view.width * scaleX, view.height * scaleY, view.x, view.y, view.width, view.height);
   ctx.globalAlpha = 1;
 }
 
-export function paintHeroPhoto(ctx: CanvasRenderingContext2D, photo: HTMLImageElement) {
-  viewport(ctx);
-  paint(ctx, photoSource(photo));
-}
-
-function interpolate(a: SoilBounds, b: SoilBounds, progress: number): SoilBounds {
-  return {
-    x: mix(a.x, b.x, progress),
-    y: mix(a.y, b.y, progress),
-    width: mix(a.width, b.width, progress),
-    height: mix(a.height, b.height, progress),
-  };
-}
-
-function materialFrame(from: Frame, pairs: Pair[], progress: number): Frame {
-  if (progress === 0) return from;
-  const travel = ease(progress, 0, .96);
-  const materials: Material[] = [];
-  let selected: Material | null = null;
-  let outlineOpacity = from.outlineOpacity;
-  for (const { from: previous, to: next } of pairs) {
-    if (previous && next) {
-      const material = {
-        ...(previous === from.selected ? previous : next),
-        bounds: interpolate(previous.bounds, next.bounds, travel),
-        outline: interpolate(previous.outline, next.outline, travel),
-      };
-      materials.push(material);
-      if (previous === from.selected) {
-        selected = material;
-        if (previous.zone !== next.zone) outlineOpacity *= 1 - ease(progress, .18, .7);
-      }
-    } else {
-      const material = (previous ?? next)!;
-      if (previous ? progress < .62 : progress > .38) materials.push(material);
-      if (previous && previous === from.selected) {
-        selected = previous;
-        outlineOpacity *= 1 - ease(progress, .14, .64);
-      }
-    }
+// The Canvas fallback uses the same crop and a softened, moving seam.
+function paintWave(ctx: CanvasRenderingContext2D, from: Photo, to: Photo, progress: number, direction: number) {
+  if (progress === 1) {
+    paint(ctx, to);
+    return;
   }
-  return { photo: from.photo, materials, selected, outlineOpacity };
-}
-
-function paintWipe(ctx: CanvasRenderingContext2D, from: Photo, to: Photo, progress: number, direction: number) {
   paint(ctx, from);
+  if (progress === 0) return;
   const y = view.y;
   const h = view.height;
   const edge = -.36 + progress * 1.72;
   const x = (at: number) => view.x + (direction > 0 ? at : 1 - at) * view.width;
-  for (const [offset, opacity] of [[.035, .28], [0, .5], [-.035, 1]]) {
+  for (const [offset, opacity] of [[.06, .13], [.03, .25], [0, .4], [-.03, .66], [-.06, 1]]) {
     const front = edge + offset;
     ctx.save();
     ctx.beginPath();
@@ -161,58 +108,47 @@ function paintWipe(ctx: CanvasRenderingContext2D, from: Photo, to: Photo, progre
     ctx.lineTo(x(-.2), y + h);
     ctx.closePath();
     ctx.clip();
-    paint(ctx, to, view, view, opacity);
+    paint(ctx, to, opacity);
     ctx.restore();
   }
 }
 
-export function animateHeroMorph(ctx: CanvasRenderingContext2D, from: Frame, to: Frame) {
+export function animateHeroMorph(webgl: HTMLCanvasElement, fallback: HTMLCanvasElement, from: Frame, to: Frame) {
   const pairs = matchMaterials(from, to);
-  const selected = pairs.find((pair) => pair.from && pair.from === from.selected)?.to;
-  const selection = selected && selected.zone === from.selected?.zone ? { zone: selected.zone, index: selected.index } : null;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const canvas = ctx.canvas;
-  const style = getComputedStyle(canvas);
-  const stroke = 1.6 / Math.max(canvas.clientWidth / view.width, canvas.clientHeight / view.height);
-  const tint = style.getPropertyValue("--hero-outline-fill").trim();
-  const ink = style.getPropertyValue("--hero-outline-stroke").trim();
   const tracks = pairs.flatMap((pair) =>
     pair.from && pair.to ? [{ from: pair.from.bounds, to: pair.to.bounds }] : [],
   );
   const lead = pairs.find((pair) => pair.from?.zone === "zeolite" && pair.to);
   const direction = lead?.from && lead.to && lead.to.bounds.x > lead.from.bounds.x ? -1 : 1;
-  const texture = reduced.matches || document.hidden
-    ? null
-    : soilTexture(canvas, from.photo, to.photo, tracks, direction);
+  const texture = soilTexture(webgl, from.photo, to.photo, tracks, direction);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let request = 0;
   let progress = 0;
+  let active: HTMLCanvasElement | undefined;
   let resolve!: (completed: boolean) => void;
   const finished = new Promise<boolean>((done) => { resolve = done; });
 
-  function drawPhoto() {
-    if (progress === 0) {
-      paint(ctx, from.photo);
-    } else {
-      const eased = ease(progress);
-      const surface = texture?.(eased);
-      if (surface) ctx.drawImage(surface, view.x, view.y, view.width, view.height);
-      else paintWipe(ctx, from.photo, to.photo, eased, -direction);
-    }
+  function hide() {
+    delete webgl.dataset.animating;
+    delete fallback.dataset.animating;
   }
 
-  function drawFrame() {
-    drawPhoto();
-    const frame = materialFrame(from, pairs, progress);
-    if (!frame.selected || frame.outlineOpacity < .01) return;
-    const { x, y, width, height } = frame.selected.outline;
-    ctx.globalAlpha = frame.outlineOpacity * .09;
-    ctx.fillStyle = tint;
-    ctx.fillRect(x, y, width, height);
-    ctx.globalAlpha = frame.outlineOpacity;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = stroke;
-    ctx.strokeRect(x, y, width, height);
-    ctx.globalAlpha = 1;
+  function draw() {
+    let next = webgl;
+    if (!texture?.(progress)) {
+      const ctx = fallback.getContext("2d");
+      if (!ctx) return;
+      const sx = fallback.width / view.width;
+      const sy = fallback.height / view.height;
+      ctx.setTransform(sx, 0, 0, sy, -view.x * sx, -view.y * sy);
+      paintWave(ctx, from.photo, to.photo, progress, -direction);
+      next = fallback;
+    }
+    if (next !== active) {
+      hide();
+      next.dataset.animating = "true";
+      active = next;
+    }
   }
 
   function stop(completed: boolean) {
@@ -222,38 +158,29 @@ export function animateHeroMorph(ctx: CanvasRenderingContext2D, from: Frame, to:
 
   function interrupt(): Frame {
     stop(false);
-    // Copy the actual frame without the indicator. The next morph draws that
-    // same indicator at its current position, so it can't appear twice.
-    drawPhoto();
-    const frame = materialFrame(from, pairs, progress);
+    if (!active) return from;
+    // A WebGL buffer can be invalidated after paint. Draw this frame once
+    // before copying it, so a quick second selection starts at the same pixels.
+    draw();
     const snapshot = document.createElement("canvas");
-    snapshot.width = canvas.width;
-    snapshot.height = canvas.height;
-    snapshot.getContext("2d")!.drawImage(canvas, 0, 0);
-    return {
-      ...frame,
-      photo: { image: snapshot, bounds: view, scaleX: canvas.width / view.width, scaleY: canvas.height / view.height },
-    };
+    snapshot.width = active.width;
+    snapshot.height = active.height;
+    const context = snapshot.getContext("2d");
+    if (!context) return from;
+    context.drawImage(active, 0, 0);
+    return { photo: { image: snapshot, bounds: view }, materials: currentMaterials(pairs, progress) };
   }
 
-  if (reduced.matches || document.hidden) {
-    stop(true);
-  } else {
-    viewport(ctx);
-    drawFrame();
-    canvas.dataset.animating = "true";
-    const started = performance.now();
-    function step(now: number) {
-      progress = Math.min(1, (now - started) / duration);
-      if (progress >= 1 || reduced.matches) {
-        stop(true);
-        return;
-      }
-      drawFrame();
-      request = requestAnimationFrame(step);
-    }
-    request = requestAnimationFrame(step);
+  draw();
+  const started = performance.now();
+  function step(now: number) {
+    const time = reduced.matches ? 1 : Math.min(1, (now - started) / duration);
+    progress = ease(time);
+    draw();
+    if (time === 1) stop(true);
+    else request = requestAnimationFrame(step);
   }
+  request = requestAnimationFrame(step);
 
-  return { selection, finished, interrupt, cancel: () => stop(false) };
+  return { duration, finished, interrupt, hide, cancel: () => { stop(false); hide(); } };
 }

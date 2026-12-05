@@ -16,7 +16,7 @@ it.each(plants)("$slug имеет свои фото, цены и canonical", asy
   const props = { params: Promise.resolve({ slug: plant.slug }) };
   const { container } = render(await ProductPage(props));
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(`Бокс для ${plant.gen}`);
-  expect(container.querySelector(".direct-box-shot")).toHaveAttribute("src", `/warm-paper/assets/scene-${plant.slug}.webp`);
+  expect(container.querySelector(".direct-box-shot")).toHaveAttribute("src", `/warm-paper/assets/box-print/box-${plant.slug}-960.webp`);
   expect(container.querySelectorAll(".box-price-pair")).toHaveLength(plant.volume.length);
   const data = await generateMetadata(props);
   expect(data.alternates?.canonical).toBe(`/collectio/${plant.slug}`);

@@ -1,0 +1,133 @@
+@font-face {
+  font-family:Mulish; src:url("/warm-paper/assets/mulish.woff2") format("woff2");
+  font-weight:200 900; font-display:swap;
+}
+@font-face {
+  font-family:Commissioner; src:url("/warm-paper/assets/commissioner.woff2") format("woff2");
+  font-weight:100 900; font-display:swap;
+}
+:root {
+  --paper:#f6f4f0; --ink:#1c1c1c; --chalk:#edebe6; --line:#c7c2b9; --green:#406c4f;
+  --atelier-space:clamp(18px,3.8vw,64px); --gutter:var(--atelier-space);
+  background:var(--paper); color:var(--ink);
+  font:400 17px/1.5 Commissioner,Arial,sans-serif;
+}
+* { box-sizing:border-box; }
+body.subscription-page { max-width:1680px; margin:auto; background:var(--paper); }
+.subscription-page .skip { position:absolute; top:0; left:8px; transform:translateY(-150%); background:var(--paper); padding:8px; z-index:3; }
+.subscription-page .skip:focus { transform:none; }
+.subscription-page a { color:inherit; text-underline-offset:4px; }
+.subscription-page :focus-visible { outline:2px solid var(--green); outline-offset:3px; }
+.subscription-page>header { border-bottom:1px solid var(--line); }
+.subscription-page>header a { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; }
+.subscription-page>header a:hover { text-decoration:underline; }
+.subscription-page .brand { font:600 24px/1 Mulish,Arial,sans-serif; letter-spacing:-.065em; }
+.subscription-spread {
+  width:min(100%,1440px); margin-inline:auto; padding:clamp(36px,4.6vw,76px) var(--gutter) clamp(48px,6.2vw,100px);
+  display:grid; grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);
+  grid-template-areas:"art entry"; align-items:center; gap:clamp(42px,6.4vw,96px);
+}
+.subscription-entry { grid-area:entry; width:100%; max-width:34rem; justify-self:start; }
+.subscription-spread .subscription-label {
+  margin:0 0 12px; color:var(--green);
+  font:600 12px/1.3 Commissioner,sans-serif; letter-spacing:.085em; text-transform:uppercase;
+}
+.subscription-entry h1 {
+  color:var(--ink); font:350 clamp(42px,4.45vw,68px)/1.03 Mulish,sans-serif;
+  letter-spacing:-.055em; margin:0; text-wrap:balance;
+}
+.subscription-intro { margin:16px 0 0; max-width:42ch; font-size:clamp(17px,1.32vw,20px); line-height:1.48; }
+.subscription-entry [data-diary-mount] { margin-top:clamp(22px,2.35vw,36px); border-top:1px solid var(--line); }
+.subscription-entry .launch-form { margin:20px 0 0; gap:11px; }
+.subscription-entry .launch-email-label { font-size:15px; font-weight:550; }
+.subscription-entry .launch-email { background:var(--paper); border:1px solid #706e67; width:100%; font-family:inherit; font-size:17px; margin-bottom:4px; }
+.subscription-entry .launch-consent { align-items:flex-start; font-size:15px; line-height:1.43; gap:10px; }
+.subscription-entry .launch-consent input { accent-color:var(--green); }
+.subscription-entry .launch-button { background:var(--ink); color:var(--paper); min-height:46px; margin:5px 0 0; }
+.subscription-entry .launch-button:hover { background:var(--green); }
+.subscription-entry .launch-result { border:0; margin-top:0; padding-top:20px; }
+.subscription-entry .diary-signoff { margin-top:15px; }
+.subscription-entry .launch-result-email { display:block; }
+.subscription-art {
+  grid-area:art; min-width:0; width:100%; margin:0;
+}
+.subscription-art img { display:block; width:100%; height:auto; }
+.diary-receipt {
+  width:min(30rem,calc(100% - 32px)); max-height:calc(100dvh - 32px); overflow:auto;
+  margin:auto; padding:0; border:1px solid var(--line); background:var(--paper); color:var(--ink);
+  box-shadow:0 12px 50px rgb(28 28 28 / 15%); font-family:inherit;
+}
+.diary-receipt::backdrop { background:rgb(28 28 28 / 45%); }
+.diary-receipt form { margin:0; padding:clamp(24px,4vw,42px); }
+.diary-receipt-mark { display:block; color:#4a7c59; font:28px/1 Georgia,serif; margin-bottom:18px; }
+.diary-receipt h2 {
+  margin:0; font:400 clamp(28px,3.2vw,40px)/1.1 Mulish,Arial,sans-serif;
+  letter-spacing:-.04em; text-wrap:balance;
+}
+.diary-receipt p { margin:16px 0 24px; font:400 17px/1.5 Commissioner,Arial,sans-serif; }
+.diary-receipt .diary-receipt-address { margin:8px 0 20px; overflow-wrap:anywhere; font-weight:550; }
+.diary-receipt .diary-receipt-signature { color:var(--green); font-size:15px; margin:-8px 0 24px; }
+.diary-receipt [hidden] { display:none; }
+.diary-receipt-dismiss {
+  min-height:44px; padding:10px 24px; border:1px solid var(--ink);
+  background:var(--ink); color:var(--paper); font:550 16px/1.4 Commissioner,Arial,sans-serif; cursor:pointer;
+}
+.diary-receipt-dismiss:hover { background:var(--green); border-color:var(--green); }
+.subscription-entry .launch-result-email { overflow-wrap:anywhere; }
+@media(max-width:800px) {
+  .subscription-spread { grid-template-columns:1fr; grid-template-areas:"entry" "art"; max-width:660px; gap:36px; }
+  .subscription-entry { max-width:none; }
+  .subscription-entry h1 { font-size:clamp(38px,7.7vw,55px); }
+}
+@media(max-width:380px) {
+  .subscription-spread { padding-top:28px; }
+}
+
+@media (max-width:600px) {
+  .subscription-entry .launch-button {
+    align-self:stretch;
+    width:100%;
+  }
+  .diary-receipt {
+    max-width:calc(100% - 24px);
+    width:100%;
+    overscroll-behavior:contain;
+  }
+  .diary-receipt form { padding:22px; }
+}
+
+@supports (grid-template-rows:subgrid) {
+  @media (max-width:600px) {
+    .subscription-spread {
+      grid-template-columns:minmax(0,1fr) clamp(90px,30vw,168px);
+      grid-template-areas:none;
+      align-items:stretch;
+      gap:0 16px;
+    }
+    .subscription-entry {
+      display:grid;
+      grid-area:1 / 1 / span 4 / -1;
+      grid-template-columns:subgrid;
+      grid-template-rows:subgrid;
+      align-items:center;
+    }
+    .subscription-label { grid-area:1 / 1; align-self:end; }
+    .subscription-entry h1 { grid-area:2 / 1; align-self:start; }
+    .subscription-intro { grid-area:3 / 1 / auto / -1; }
+    .subscription-entry [data-diary-mount] { grid-area:4 / 1 / auto / -1; }
+    .subscription-art { grid-area:1 / 2 / 3 / 3; align-self:center; }
+    .subscription-art img { aspect-ratio:1.12; object-fit:cover; object-position:61% center; }
+  }
+}
+
+@media (max-height:480px) and (max-width:960px) {
+  .diary-receipt {
+    max-height:calc(100dvh - 16px);
+    overscroll-behavior:contain;
+  }
+  .diary-receipt form { padding:16px 20px; }
+  .diary-receipt-mark { margin-bottom:8px; }
+  .diary-receipt p { margin:10px 0 14px; }
+  .diary-receipt .diary-receipt-address { margin:6px 0 10px; }
+  .diary-receipt .diary-receipt-signature { margin:0 0 12px; }
+}

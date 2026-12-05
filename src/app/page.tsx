@@ -16,9 +16,9 @@ export default function Home() {
       <PaperCookies />
       <main id="main">
         <PaperHero />
-        <HomeProperties />
-        <PaperCatalog />
         <HomeBasis />
+        <PaperCatalog />
+        <HomeProperties />
       </main>
       <HomeFooter />
     </>

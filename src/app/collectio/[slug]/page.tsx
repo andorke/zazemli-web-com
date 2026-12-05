@@ -41,7 +41,7 @@ export default async function ProductPage({ params }: Props) {
       <JsonLd data={{
         "@context": "https://schema.org", "@type": "Product", name: `Бокс для ${plant.gen}`,
         description: plant.leaflet,
-        image: `https://zazemli.com${paperAsset(`scene-${plant.slug}.webp`)}`,
+        image: `https://zazemli.com${paperAsset(`box-print/box-${plant.slug}-960.webp`)}`,
         ...(listings.length ? { offers: listings } : {}),
       }} />
       <JsonLd data={{

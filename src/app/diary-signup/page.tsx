@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DiaryHeader, SimpleFooter } from "@/components/sections/paper/chrome-content";
+import { DiaryHeader, HomeFooter } from "@/components/sections/paper/chrome-content";
 import { PaperCookies } from "@/components/sections/paper/cookie";
 import { DiaryContent } from "@/components/sections/paper/diary-content";
 import { PaperStyle } from "@/components/sections/paper/paper-style";
@@ -21,7 +21,7 @@ export default function DiarySignupPage() {
       <DiaryHeader />
       <PaperCookies />
       <DiaryContent />
-      <SimpleFooter />
+      <HomeFooter home={false} />
     </>
   );
 }

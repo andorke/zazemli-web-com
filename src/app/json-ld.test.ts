@@ -82,7 +82,7 @@ describe("JSON-LD статического экспорта", () => {
     () => {
       const [product] = typed(join("out", "collectio", "monstera.html"), "Product");
       expect(product.name).toBe("Бокс для монстеры");
-      expect(product.image).toBe("https://zazemli.com/warm-paper/assets/scene-monstera.webp");
+      expect(product.image).toBe("https://zazemli.com/warm-paper/assets/box-print/box-monstera-960.webp");
       expect(product.offers).toBeUndefined();
     },
   );

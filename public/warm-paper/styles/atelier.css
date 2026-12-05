@@ -1,0 +1,1908 @@
+/* «Ателье», e8a4d74. Разметка остаётся в компонентах Next.js. */
+:root {
+  --atelier-paper: #f6f4f0;
+  --atelier-board: #eeebe5;
+  --atelier-ink: #1c1c1c;
+  --atelier-muted: #5d5a55;
+  --atelier-rule: #c1bdb5;
+  --atelier-green: #315d46;
+  --atelier-space: clamp(18px, 4vw, 60px);
+  --atelier-display: Mulish, Arial, sans-serif;
+  --atelier-text: Commissioner, Arial, sans-serif;
+}
+
+body:has(.atelier-header) {
+  max-width: 1680px;
+  margin-inline: auto;
+  background: var(--atelier-paper);
+}
+
+.atelier-header.atelier-header {
+  min-height: 76px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 28px;
+  padding: 10px var(--atelier-space);
+  border-bottom: 1px solid var(--atelier-rule);
+  background: var(--atelier-paper);
+  color: var(--atelier-ink);
+}
+
+.atelier-header .brand {
+  color: inherit;
+  font: 650 27px/1 var(--atelier-display);
+  letter-spacing: -.075em;
+  text-decoration: none;
+}
+
+.atelier-header nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.8vw, 44px);
+}
+
+.atelier-header nav a {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: .3em;
+  font: 450 14px/1.3 var(--atelier-text);
+}
+
+.atelier-header nav a[aria-current] {
+  text-decoration: underline;
+}
+
+.atelier-header .nav-short {
+  display: none;
+}
+
+.atelier-hero.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  background: var(--atelier-paper);
+  color: var(--atelier-ink);
+  overflow: visible;
+}
+
+.atelier-hero .hero-copy {
+  grid-area: 1 / 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: clamp(28px, 4.3vw, 70px) var(--atelier-space) clamp(24px, 3.2vw, 52px);
+  border: 0;
+}
+
+.atelier-hero .hero-copy h1 {
+  margin: 0;
+  font: 300 clamp(36px, 4.3vw, 72px)/1.08 var(--atelier-display);
+  letter-spacing: -.055em;
+}
+
+.atelier-hero .hero-product {
+  max-width: none;
+  margin: 24px 0 0;
+  font: 400 clamp(18px, 1.65vw, 26px)/1.45 var(--atelier-display);
+}
+
+.atelier-hero .hero-rule {
+  width: 100%;
+  margin: 22px 0 16px;
+  border: 0;
+  border-top: 1px solid var(--atelier-rule);
+}
+
+.atelier-hero .hero-lead {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--atelier-muted);
+  font: 400 16px/1.5 var(--atelier-text);
+}
+
+.atelier-hero .hero-bottom {
+  grid-area: 2 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin: 0;
+  padding: 14px var(--atelier-space) 30px;
+}
+
+.atelier-hero .sample-area {
+  min-width: 0;
+  flex: 1;
+  min-height: 0;
+  align-self: center;
+}
+
+.atelier-hero .sample-inner { min-height: 44px; }
+.atelier-hero .sample-text { font: 400 14px/1.4 var(--atelier-text); }
+.atelier-hero .sample-text > span { margin-right: .4em; }
+.atelier-touch-hint { display: none; }
+
+.atelier-hero .hero-actions { margin: 0; }
+
+.atelier-hero .hero-actions .action {
+  width: max-content;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--atelier-ink);
+  background: var(--atelier-ink);
+  color: var(--atelier-paper);
+}
+
+.atelier-hero .material-stage {
+  grid-area: 1 / 2 / span 2 / span 1;
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 0;
+  height: auto;
+  border-left: 1px solid var(--atelier-rule);
+  background: var(--atelier-board);
+  clip-path: none;
+  overflow: hidden;
+}
+
+.atelier-hero #mosaic {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1000 / 718;
+}
+
+.atelier-hero .stage-legend {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  margin: 0;
+  min-height: 0;
+  padding: 8px 12px;
+  border: 0;
+  background: var(--atelier-paper);
+  color: var(--atelier-ink);
+  font: 450 13px/1.3 var(--atelier-text);
+}
+
+.atelier-hero + #basis {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.6fr);
+  gap: 20px 6%;
+  padding: clamp(42px, 6vw, 92px) var(--atelier-space);
+  border-block: 1px solid var(--atelier-rule);
+  background: var(--atelier-board);
+}
+
+.atelier-hero + #basis .heading { margin: 0; }
+
+.atelier-hero + #basis h2 {
+  margin: 0;
+  max-width: 13ch;
+  font: 350 clamp(35px, 4.4vw, 64px)/1.06 var(--atelier-display);
+  letter-spacing: -.05em;
+}
+
+.atelier-hero + #basis ol {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.7vw, 24px);
+}
+
+.atelier-hero + #basis li {
+  display: block;
+  padding-top: 12px;
+  border-color: var(--atelier-rule);
+}
+
+.atelier-hero + #basis li h3 {
+  font: 500 clamp(20px, 1.75vw, 26px)/1.15 var(--atelier-display);
+}
+
+.atelier-hero + #basis li p {
+  margin-top: 12px;
+  font: 400 15px/1.56 var(--atelier-text);
+}
+
+.atelier-hero + #basis .basis-lab { grid-column: 1; }
+
+/* The footer uses the ruled grid from the handoff. */
+.atelier-footer.atelier-footer {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--atelier-rule);
+  background: var(--atelier-paper);
+  color: var(--atelier-ink);
+  overflow-wrap: anywhere;
+  font: 400 14px/1.5 var(--atelier-text);
+}
+
+.atelier-footer-primary {
+  display: grid;
+  grid-template-columns: minmax(220px, .35fr) minmax(0, .65fr);
+}
+
+.atelier-footer-brand,
+.atelier-footer-groups > * {
+  padding: clamp(16px, 2.4vw, 38px);
+}
+
+.atelier-footer .atelier-footer-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font: 500 clamp(29px, 2.8vw, 42px)/1.05 var(--atelier-display);
+  letter-spacing: -.055em;
+  text-decoration: none;
+}
+
+.atelier-footer-brand p {
+  margin: 21px 0 0;
+  font: 400 15px/1.55 var(--atelier-text);
+}
+
+.atelier-footer-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-inline-start: 1px solid var(--atelier-rule);
+}
+
+.atelier-footer-groups > * {
+  display: block;
+  min-width: 0;
+  margin: 0;
+}
+
+.atelier-footer-groups > * + * { border-inline-start: 1px solid var(--atelier-rule); }
+
+.atelier-footer-groups h2 {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 8px;
+  padding: 0;
+  color: inherit;
+  font: 500 12px/1.45 var(--atelier-text);
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.atelier-footer-groups ul { margin: 0; padding: 0; list-style: none; }
+
+.atelier-footer-groups :is(a, button) {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  font: 400 14px/1.45 var(--atelier-text);
+}
+
+.atelier-footer-groups :is(a, button):hover { text-decoration: underline; }
+
+.atelier-footer-legal {
+  border-top: 1px solid var(--atelier-rule);
+  padding: 18px clamp(16px, 2.4vw, 38px);
+}
+
+.atelier-footer-legal p {
+  margin: 0;
+  color: var(--atelier-muted);
+  font: 400 12px/1.6 var(--atelier-text);
+}
+
+@media (max-width: 1050px) {
+  .atelier-footer-primary { grid-template-columns: minmax(190px, .29fr) minmax(0, .71fr); }
+}
+
+@media (max-width: 850px) {
+  .atelier-footer-primary { grid-template-columns: minmax(0, 1fr); }
+  .atelier-footer-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 36px; }
+  .atelier-footer-brand p { margin: 0; }
+  .atelier-footer-groups { border-inline-start: 0; border-top: 1px solid var(--atelier-rule); }
+}
+
+@media (max-width: 590px) {
+  .atelier-footer.atelier-footer { border-inline: 1px solid var(--atelier-rule); }
+  .atelier-footer-brand { display: block; }
+  .atelier-footer-brand p { margin-top: 14px; }
+  .atelier-footer-groups { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); }
+  .atelier-footer-groups > * { padding: 14px clamp(10px, 3vw, 16px); }
+  .atelier-footer-groups .atelier-footer-contact { grid-column: 1 / -1; border-inline-start: 0; border-top: 1px solid var(--atelier-rule); }
+}
+
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .atelier-hero .hero-copy { animation: atelier-enter 480ms ease-out both; }
+}
+
+@keyframes atelier-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 820px) {
+  .atelier-hero + #basis {
+    grid-template-columns: 1fr;
+  }
+
+  .atelier-hero + #basis h2 { max-width: 20ch; }
+}
+
+@media (max-width: 760px) {
+  .atelier-header.atelier-header {
+    min-height: 60px;
+    gap: 8px 10px;
+  }
+
+  .atelier-header .brand { font-size: 20px; }
+  .atelier-header nav { gap: clamp(8px, 2.6vw, 18px); }
+  .atelier-header nav a { font-size: 12px; }
+  .atelier-header .nav-wide { display: none; }
+  .atelier-header .nav-short { display: inline; }
+
+  .atelier-hero.hero { grid-template-columns: minmax(0, 1fr); }
+
+  .atelier-hero .hero-copy {
+    grid-area: 1 / 1;
+    padding: 29px var(--atelier-space) 22px;
+  }
+
+  .atelier-hero .hero-copy h1 { font-size: clamp(34px, 9.5vw, 55px); }
+  .atelier-hero .hero-product { margin-top: 16px; }
+  .atelier-hero .hero-rule { margin: 17px 0 12px; }
+  .atelier-hero .hero-bottom { padding-top: 17px; }
+  .atelier-hero .hero-actions .action { padding-inline: 12px; }
+  .atelier-hero .material-stage { grid-area: 2 / 1; border: 0; }
+
+}
+
+@media (max-width: 540px) {
+  .atelier-hero + #basis ol { grid-template-columns: 1fr; }
+  .atelier-hero + #basis li h3 { margin-block: 4px; }
+}
+
+.atelier-catalog.direct-catalog {
+  max-width: 1568px;
+  margin: clamp(32px, 5vw, 72px) auto;
+  padding: 0;
+  color: var(--atelier-ink);
+}
+
+.atelier-catalog #formats-title {
+  margin: 0;
+  padding: 24px clamp(18px, 4vw, 48px);
+  border: 1px solid var(--atelier-rule);
+  font: 300 clamp(34px, 4vw, 60px)/1.08 var(--atelier-display);
+  letter-spacing: -.05em;
+}
+
+.atelier-catalog .direct-chips {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--atelier-rule);
+  border-bottom: 1px solid var(--atelier-rule);
+  min-height: 60px;
+}
+
+.atelier-catalog .direct-chips :is(button, a) {
+  display: grid;
+  place-items: center;
+  min-height: 60px;
+  padding: 9px 5px;
+  border: 0;
+  border-right: 1px solid var(--atelier-rule);
+  border-radius: 0;
+  box-shadow: inset 0 -2px transparent;
+  background: var(--atelier-paper);
+  color: var(--atelier-ink);
+  text-align: center;
+  white-space: normal;
+  font: 550 clamp(11px, 1.15vw, 15px)/1.3 var(--atelier-text);
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.atelier-catalog .direct-chips button[aria-pressed="true"] {
+  background: var(--atelier-board);
+  box-shadow: inset 0 -2px var(--atelier-green);
+  color: var(--atelier-ink);
+}
+
+.atelier-catalog .direct-chips a {
+  color: var(--atelier-green);
+  text-decoration: none;
+}
+
+.atelier-catalog .direct-product {
+  display: grid;
+  grid-template-areas: "photo formats" "photo content";
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: max-content 1fr;
+  align-items: start;
+  gap: 0;
+  border: 1px solid var(--atelier-rule);
+  border-top: 0;
+  margin: 0;
+  background: var(--atelier-paper);
+}
+
+.atelier-catalog .direct-formats {
+  grid-area: formats;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  min-height: 48px;
+  margin: clamp(18px, 3.2vw, 44px) clamp(18px, 3.6vw, 48px) 0;
+  border: 1px solid var(--atelier-ink);
+}
+
+.atelier-catalog .direct-formats button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 0;
+  padding: 7px;
+  font: 550 14px/1.3 var(--atelier-text);
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.atelier-catalog .direct-formats button[aria-pressed="true"] {
+  background: var(--atelier-ink);
+  color: var(--atelier-paper);
+}
+
+.atelier-catalog .direct-product #product-photo {
+  grid-area: photo;
+  display: block;
+  position: relative;
+  aspect-ratio: 3 / 4;
+  align-self: start;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--atelier-board);
+}
+
+.atelier-catalog .direct-photo-window,
+.atelier-catalog .direct-photo-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.atelier-catalog .direct-photo-frame {
+  max-width: none;
+  border-radius: 0;
+  transform: none;
+}
+
+.atelier-catalog .direct-photo-frame .direct-box-shot,
+.atelier-catalog .direct-photo-window > #soil-pouch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  object-fit: cover;
+  object-position: center;
+  mask: none;
+  transform: none;
+}
+
+.atelier-catalog .direct-photo-controls {
+  position: absolute;
+  inset: auto 10px 10px;
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--atelier-rule);
+  background: var(--atelier-paper);
+}
+
+.atelier-catalog .direct-photo-controls button {
+  min-height: 32px;
+  font-size: 12px;
+}
+
+.atelier-catalog .direct-product-copy {
+  grid-area: content;
+  align-self: stretch;
+  min-height: 0;
+  margin: 0;
+  padding: 23px clamp(18px, 3.6vw, 48px) 30px;
+}
+
+.atelier-catalog .direct-product-title {
+  max-width: 15ch;
+  min-height: 2lh;
+  margin: 0;
+  font: 380 clamp(35px, 4vw, 63px)/1.05 var(--atelier-display);
+  letter-spacing: -.055em;
+}
+
+.atelier-catalog .direct-product-copy > p {
+  margin: 22px 0;
+  font: 400 16px/1.5 var(--atelier-text);
+}
+
+.atelier-catalog .direct-kit-slot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 20px;
+}
+
+.atelier-catalog .direct-details {
+  border-inline: 1px solid var(--atelier-rule);
+  gap: 0;
+  margin: 0;
+}
+
+.atelier-catalog .direct-details > section {
+  padding: clamp(16px, 3vw, 42px);
+}
+
+.atelier-catalog .direct-details > section + section {
+  border-left: 1px solid var(--atelier-rule);
+  background: var(--atelier-board);
+}
+
+@media (max-width: 1000px) {
+  .atelier-catalog .direct-chips {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    overscroll-behavior-inline: contain;
+  }
+
+  .atelier-catalog .direct-chips :is(button, a) {
+    flex: 0 0 max-content;
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .atelier-catalog .direct-product {
+    grid-template-areas: "formats" "photo" "content";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+
+  .atelier-catalog .direct-formats { margin: 14px 16px; }
+  .atelier-catalog .direct-product-copy {
+    padding-top: 22px;
+    min-block-size: 29rem;
+  }
+  .atelier-catalog .direct-kit-slot { margin-top: auto; padding-top: 17px; }
+  .atelier-catalog .direct-details > section + section {
+    border-left: 0;
+    border-top: 1px solid var(--atelier-rule);
+  }
+}
+
+.atelier-diary-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 62px);
+  padding: clamp(18px, 3.5vw, 50px);
+  border: 1px solid var(--atelier-rule);
+  background: #eae5dd;
+}
+
+.atelier-diary-spread figure {
+  margin: 0;
+  background: var(--atelier-board);
+}
+
+.atelier-diary-spread figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.atelier-diary-spread h2 {
+  margin: 0;
+  font: 380 clamp(31px, 4vw, 57px)/1.06 var(--atelier-display);
+  letter-spacing: -.045em;
+}
+
+.atelier-diary-spread p {
+  max-width: 36ch;
+  margin: 16px 0 22px;
+}
+
+.atelier-reader {
+  width: min(48rem, calc(100% - 40px));
+  height: min(92dvh, 62rem);
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--atelier-rule);
+  background: var(--atelier-paper);
+  color: var(--atelier-ink);
+  font: 400 17px/1.5 var(--atelier-text);
+}
+.atelier-reader[open] { display: flex; flex-direction: column; }
+.atelier-reader::backdrop { background: rgb(28 28 28 / 53%); }
+.atelier-reader .atelier-reader-header,
+.atelier-reader-tools { padding-inline: clamp(14px, 2.2vw, 28px); }
+.atelier-reader .atelier-reader-header,
+.atelier-reader-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.atelier-reader .atelier-reader-header { padding-block: 10px 5px; border: 0; }
+.atelier-reader-header h2 {
+  margin: 0;
+  font: 400 clamp(22px, 3.2vw, 32px)/1.13 var(--atelier-display);
+  letter-spacing: -.035em;
+}
+.atelier-reader button {
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.atelier-reader-header .atelier-reader-close {
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.atelier-reader-tools { padding-block: 4px 9px; border-bottom: 1px solid var(--atelier-rule); }
+.atelier-reader-pages { display: flex; align-items: stretch; }
+.atelier-reader-pages button { border-bottom: 2px solid transparent; font-size: 15px; }
+.atelier-reader-pages button[aria-pressed="true"] { border-color: #406c4f; color: #33583e; }
+.atelier-reader-tools .atelier-reader-mode { border: 1px solid #99958b; padding-inline: 10px; font-size: 15px; }
+.atelier-reader-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(12px, 2vw, 24px);
+}
+.atelier-reader-scroll > img {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  height: auto;
+  margin: auto;
+  border: 1px solid #d2cdc4;
+}
+.atelier-reader-copy {
+  max-width: 57ch;
+  margin: 0 auto;
+  padding: 8px 0 24px;
+  font: 400 18px/1.55 var(--atelier-text);
+}
+.atelier-reader-copy h3 { margin: 0 0 14px; font: 450 24px/1.25 var(--atelier-display); letter-spacing: -.025em; }
+.atelier-reader-copy p { margin: 0 0 .85em; font: inherit; }
+.atelier-reader-copy ul { list-style: disc outside; padding-inline-start: 1.15em; margin: 0 0 .9em; }
+.atelier-reader-copy li { display: list-item; margin: 0 0 .67em; padding: 0; font: inherit; }
+.atelier-reading-note { border-top: 1px solid var(--atelier-rule); padding-top: 1em; }
+.atelier-reading-calendar { margin: 16px 0 0; }
+.atelier-reading-calendar > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-block: 10px;
+  border-top: 1px solid var(--atelier-rule);
+}
+.atelier-reading-calendar :is(dt, dd) { margin: 0; }
+.atelier-reading-calendar dt { font-weight: 550; }
+
+@media (max-width: 600px) {
+  .atelier-reader { width: calc(100% - 16px); height: calc(100dvh - 16px); }
+  .atelier-reader .atelier-reader-header { padding-top: 6px; }
+  .atelier-reader-tools { gap: 2px 4px; }
+  .atelier-reader-tools button { padding-inline: 5px; font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-catalog :is(.direct-chips button, .direct-chips a, .direct-formats button) {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .atelier-diary-spread { grid-template-columns: 1fr; }
+}
+
+.atelier-sections { display: none; }
+
+.atelier-guide-done { text-align: center; padding: 20px; }
+
+.subscription-spread.launch-diary {
+  min-block-size: 0;
+  gap: 0;
+  align-items: stretch;
+  margin: clamp(24px, 3vw, 40px) auto;
+  padding: 0;
+  border: 1px solid var(--atelier-rule);
+}
+
+.subscription-spread .subscription-entry {
+  justify-self: stretch;
+  max-width: none;
+  padding: clamp(18px, 3vw, 44px);
+}
+
+.subscription-spread .subscription-entry h1 { max-width: none; }
+.subscription-spread .subscription-art { position: relative; }
+.subscription-spread .subscription-art img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: 61% center;
+}
+
+.subscription-entry .launch-status { min-block-size: 0; }
+.subscription-entry .launch-status:empty { display: none; }
+
+@media (min-width: 801px) {
+  .subscription-spread.launch-diary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .subscription-spread .subscription-entry {
+    border-inline-start: 1px solid var(--atelier-rule);
+    padding: clamp(24px, 3vw, 52px);
+  }
+}
+
+@media (min-width: 1200px) {
+  .subscription-spread .subscription-art img { object-position: 16% center; }
+}
+
+.wrap#main { padding-top: clamp(18px, 4vw, 57px); }
+
+@media (max-width: 800px) {
+  .subscription-spread.launch-diary { margin-block: 16px; }
+  .subscription-spread .subscription-art img { position: static; height: auto; }
+}
+
+@media (max-width: 600px) {
+  .subscription-spread.launch-diary {
+    padding: 18px 12px;
+    gap: 16px;
+  }
+
+  .subscription-spread .subscription-entry { padding: 0; }
+}
+
+@supports (grid-template-rows: subgrid) {
+  @media (max-width: 600px) {
+    .subscription-spread.launch-diary { gap: 0 12px; }
+  }
+}
+
+@media (max-width: 700px) {
+  .atelier-sections {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: block;
+    padding: 8px var(--atelier-space);
+    border-bottom: 1px solid var(--atelier-rule);
+    background: var(--atelier-paper);
+  }
+
+  .atelier-sections label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    font: 500 14px/1.3 var(--atelier-text);
+  }
+
+  .atelier-sections select {
+    justify-self: end;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: end;
+    font: 600 15px/1.3 var(--atelier-text);
+  }
+
+  .atelier-guide :is(#guide-title, [id^="step-"]),
+  .atelier-lab :is(#lab-plant-label, #mix-title, #glossary-title, [id^="group-"]) {
+    scroll-margin-top: 65px;
+  }
+}
+
+.atelier-lab.reading {
+  max-width: 1510px;
+  padding: clamp(26px, 4.8vw, 76px) var(--atelier-space) clamp(44px, 7vw, 100px);
+  margin-inline: auto;
+}
+
+.lab-recipe-anchor { display: block; block-size: 0; }
+
+.atelier-lab-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  margin: 0;
+  padding: var(--lab-inset);
+  border-block: 1px solid var(--atelier-rule);
+}
+
+.atelier-lab-heading h1 {
+  margin: 0;
+  font: 300 clamp(40px, 5.15vw, 81px)/1.02 var(--atelier-display);
+  letter-spacing: -.058em;
+}
+
+.atelier-lab-heading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--atelier-green);
+  font: 500 15px/1.35 var(--atelier-text);
+  text-underline-offset: .24em;
+}
+
+.atelier-lab .lab-plant-choice {
+  margin: 0;
+  padding: var(--lab-inset);
+}
+
+.atelier-lab .lab-plant-choice h2 {
+  margin: 0 0 10px;
+  color: var(--atelier-muted);
+  font: 500 15px/1.4 var(--atelier-text);
+  letter-spacing: 0;
+}
+
+.atelier-lab #lab-plant-picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  border: 0;
+}
+
+.atelier-lab #lab-plant-picker button {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  min-height: 78px;
+  margin: 0;
+  padding: 8px 4px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--atelier-rule);
+  border-radius: 0;
+  background: var(--atelier-paper);
+  color: var(--atelier-ink);
+  font: 450 clamp(14px, 1.04vw, 16px)/1.25 var(--atelier-text);
+}
+
+#lab-plant-picker :is([data-plant="monstera"],[data-plant="epipremnum"]) { --plant-color: #4a7c59; }
+#lab-plant-picker [data-plant="ficus"] { --plant-color: #be3a6b; }
+#lab-plant-picker [data-plant="anthurium"] { --plant-color: #c03a30; }
+#lab-plant-picker [data-plant="aglaonema"] { --plant-color: #7e6aaf; }
+#lab-plant-picker [data-plant="spathiphyllum"] { --plant-color: #2878ae; }
+#lab-plant-picker [data-plant="zamioculcas"] { --plant-color: #c47a10; }
+
+.atelier-lab #lab-plant-picker button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--plant-color) 11%, var(--atelier-paper));
+  border-color: var(--plant-color);
+  box-shadow: inset 0 -2px var(--plant-color);
+  font-weight: 700;
+}
+
+.atelier-lab #lab-plant-picker button:focus-visible {
+  outline: 2px solid var(--atelier-ink);
+  outline-offset: -3px;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .atelier-lab #lab-plant-picker button[aria-pressed="false"]:hover {
+    background: color-mix(in srgb, var(--plant-color) 7%, var(--atelier-paper));
+    border-color: var(--plant-color);
+  }
+}
+
+@media (max-width: 1040px) {
+  .atelier-lab #lab-plant-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 650px) {
+  .atelier-lab #lab-plant-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 6px;
+  }
+  .atelier-lab #lab-plant-picker button {
+    justify-content: flex-start;
+    min-height: 48px;
+    padding: 8px;
+    text-align: left;
+  }
+}
+
+.atelier-lab .atelier-lab-recipe {
+  display: block;
+  margin: 0;
+  border-bottom: 1px solid var(--atelier-rule);
+}
+
+.atelier-lab-lead,
+.atelier-lab-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+  gap: clamp(18px, 4.8vw, 72px);
+}
+
+.atelier-lab-lead {
+  align-items: end;
+  margin-bottom: clamp(16px, 2.4vw, 34px);
+}
+
+.atelier-lab-lead .atelier-lab-title {
+  margin: 0;
+  font: 350 clamp(31px, 3.35vw, 54px)/1.07 var(--atelier-display);
+  letter-spacing: -.046em;
+}
+
+.atelier-lab .lab-map { margin: 0; min-width: 0; }
+.atelier-lab .lab-map figcaption { margin-top: 8px; }
+
+.atelier-lab-spread aside {
+  display: grid;
+  gap: clamp(14px, 2vw, 28px);
+  align-content: start;
+  min-width: 0;
+}
+
+.atelier-lab-spread .lab-photo-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  min-height: 0;
+  background: var(--atelier-board);
+}
+
+.atelier-lab-spread .lab-photo-frame .lab-mix-photo {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+}
+
+.atelier-lab .ingredients-glossary {
+  border-top: 1px solid var(--atelier-rule);
+  padding-top: clamp(24px, 4vw, 52px);
+}
+
+.atelier-lab .ingredients-glossary h2 {
+  font: 380 clamp(31px, 4vw, 61px)/1.05 var(--atelier-display);
+  letter-spacing: -.045em;
+}
+
+@media (max-width: 700px) {
+  .atelier-lab.reading { padding-block-start: 0; }
+
+  .atelier-lab .atelier-sections {
+    margin: 0;
+    padding: 0 var(--lab-inset);
+  }
+
+  .atelier-lab .atelier-sections label { font: 400 15px/1.3 var(--atelier-text); }
+  .atelier-lab .atelier-sections select { min-height: 46px; font: 550 16px/1.3 var(--atelier-text); }
+  .atelier-lab-heading { display: block; border-top: 0; }
+  .atelier-lab-heading a { margin-top: 5px; }
+
+  .atelier-lab-lead,
+  .atelier-lab-spread {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .atelier-lab-spread > .lab-map { grid-row: 1; }
+  .atelier-lab-spread > aside { grid-row: 2; }
+  .atelier-lab .lab-photo-frame { aspect-ratio: 2 / 1; }
+}
+
+.atelier-product-waitlist {
+  width: 100%;
+}
+
+.atelier-stock {
+  display: inline-block;
+  padding: 5px 9px;
+  border: 1px solid var(--atelier-rule);
+  background: var(--atelier-board);
+  font-size: 13px;
+}
+
+.atelier-waitlist {
+  width: min(94vw, 550px);
+}
+
+.atelier-stock-intro {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+.atelier-product-waitlist .launch-form {
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.atelier-product-waitlist .launch-email-label { font-size: 14px; }
+.atelier-product-waitlist .launch-email { font-size: 16px; min-height: 44px; }
+.atelier-product-waitlist .launch-button { align-self: stretch; min-height: 44px; }
+.atelier-confirm-address { overflow-wrap: anywhere; }
+.atelier-waitlist .launch-consent { margin-block: 12px; }
+.atelier-product-result .launch-result-email { overflow-wrap: anywhere; }
+
+.atelier-plant-request { width: min(94vw, 550px); }
+.atelier-plant-request h2 { padding-inline-end: 28px; }
+.atelier-plant-name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px 8px;
+}
+.atelier-plant-name label { grid-column: 1 / -1; }
+.atelier-plant-name input {
+  min-width: 0;
+  height: 44px;
+  padding: 8px 10px;
+  border: 1px solid currentColor;
+  background: transparent;
+  font: inherit;
+}
+.atelier-plant-name button { min-height: 44px; margin: 0; }
+.atelier-plant-skip {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
+
+.atelier-catalog .direct-chips .atelier-request-link {
+  color: var(--atelier-green);
+  font-weight: 600;
+}
+
+.atelier-plant-label {
+  display: grid;
+  place-items: center;
+  gap: 5px;
+  min-height: 48px;
+}
+
+.atelier-plant-label img {
+  display: block;
+  width: 23px;
+  height: 23px;
+}
+
+.atelier-lab .atelier-plant-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+}
+
+.atelier-lab .atelier-plant-label img { width: 28px; height: 28px; }
+
+@media (max-width: 650px) {
+  .atelier-lab .atelier-plant-label { flex-direction: row; gap: 7px; }
+  .atelier-lab .atelier-plant-label img { width: 23px; height: 23px; }
+}
+
+.atelier-lab .glossary-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.atelier-lab .glossary-card {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  border: 1px solid var(--atelier-rule);
+  padding: clamp(12px, 2.4vw, 24px);
+  background: var(--atelier-paper);
+}
+
+.atelier-lab .glossary-card img {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+@media (max-width: 700px) {
+  .atelier-lab .glossary-cards { grid-template-columns: minmax(0, 1fr); }
+
+  .atelier-lab .glossary-card {
+    grid-template-columns: 65px minmax(0, 1fr);
+  }
+
+  .atelier-lab .glossary-card img { width: 65px; height: 65px; }
+}
+
+/* Рамка листа и равные колонки из утверждённой версии. */
+:root { --atelier-space: clamp(18px, 2.6vw, 42px); }
+
+body:has(.atelier-header) {
+  width: min(1568px, calc(100% - 112px));
+  border-inline: 1px solid var(--atelier-rule);
+}
+
+.atelier-header.atelier-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  min-height: 72px;
+  padding-inline: var(--atelier-space);
+}
+
+.atelier-header nav { grid-column: 2; }
+.atelier-header nav a[aria-current="page"] { text-underline-offset: .25em; }
+.atelier-hero .hero-copy { padding-block: clamp(28px, 3.4vw, 50px) 0; }
+.atelier-hero .sample-disc {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 1px solid var(--atelier-rule);
+  border-radius: 50%;
+}
+
+.atelier-hero + #basis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+}
+
+.atelier-hero + #basis .heading,
+.atelier-hero + #basis li {
+  padding: clamp(21px, 2.75vw, 43px) var(--atelier-space);
+}
+
+.atelier-hero + #basis .heading {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 28px;
+}
+
+.atelier-hero + #basis h2 {
+  font-size: clamp(32px, 3.35vw, 54px);
+  letter-spacing: -.05em;
+}
+
+.atelier-hero + #basis ol { display: contents; }
+
+.atelier-hero + #basis li {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  border: 0;
+  border-left: 1px solid var(--atelier-rule);
+}
+
+.atelier-hero + #basis li h3 { margin-top: 16px; }
+.atelier-hero + #basis .basis-lab { margin: 0; }
+
+.atelier-catalog.direct-catalog { margin-block: 0 clamp(32px, 5vw, 72px); }
+.atelier-catalog #formats-title { padding: clamp(23px, 2.7vw, 39px) var(--atelier-space); }
+.atelier-catalog .direct-chips :is(button, a) { min-height: 76px; }
+.atelier-catalog .direct-chips .atelier-plant-label { display: grid; gap: 5px; place-items: center; }
+
+.atelier-catalog .direct-product {
+  grid-template-areas: "photo formats" "photo product-heading" "photo content";
+  grid-template-rows: max-content max-content 1fr;
+}
+
+.atelier-product-heading {
+  grid-area: product-heading;
+  position: relative;
+  min-block-size: clamp(116px, 11vw, 150px);
+  margin: 0 clamp(18px, 3vw, 44px);
+  padding: clamp(20px, 2.4vw, 34px) 48px 19px 0;
+  border-bottom: 1px solid var(--atelier-rule);
+}
+
+.atelier-edition {
+  margin: 0 0 10px;
+  color: var(--atelier-green);
+  font: 550 12px/1.4 var(--atelier-text);
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+
+.atelier-catalog .atelier-product-heading .direct-product-title {
+  max-width: none;
+  min-height: 0;
+  font: 300 clamp(32px, 3.1vw, 54px)/1.08 var(--atelier-display);
+  letter-spacing: -.05em;
+}
+
+.atelier-plant-mark {
+  position: absolute;
+  top: clamp(18px, 2.4vw, 34px);
+  right: 4px;
+}
+
+.atelier-catalog .direct-product-copy { padding: 0 clamp(18px, 3vw, 44px) 28px; }
+.atelier-catalog .direct-product-copy > p {
+  margin: 0;
+  min-block-size: 4.65em;
+  padding-block: 19px;
+  font: 450 16px/1.55 var(--atelier-text);
+}
+.atelier-box-summary { white-space: pre-line; }
+
+.atelier-catalog .direct-product-copy .direct-box-size {
+  width: 100%;
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(105px, .7fr) minmax(0, 2fr);
+  align-items: start;
+  margin: 6px 0 0;
+  border-block: 1px solid var(--atelier-rule);
+  padding-block: 14px;
+}
+.atelier-catalog .box-price-heading { margin: 0; }
+.atelier-catalog .box-pair-grid { border: 0; margin: 0; }
+.pot-diameter {
+  display: block;
+  margin-top: 3px;
+  color: var(--atelier-muted);
+  font: 400 12px/1.4 var(--atelier-text);
+}
+.pot-measure-hint {
+  grid-column: 1 / -1;
+  max-width: 62ch;
+  margin: 12px 0 0;
+  color: var(--atelier-muted);
+  font: 400 13px/1.45 var(--atelier-text);
+}
+
+@media (max-width: 960px) {
+  body:has(.atelier-header) { width: 100%; border: 0; }
+
+  .atelier-hero.hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .atelier-hero .hero-copy { padding: clamp(28px, 4vw, 44px) var(--atelier-space) 0; }
+  .atelier-hero .hero-bottom { display: contents; }
+  .atelier-hero .hero-actions { grid-area: 2 / 1; margin: 0; padding: 20px var(--atelier-space) 35px; }
+  .atelier-hero .material-stage { grid-area: 3 / 1; border: 0; }
+  .atelier-hero .sample-area { grid-area: 4 / 1; padding: 10px 20px; }
+  .atelier-hero .sample-inner { min-height: 40px; }
+  .atelier-hero .sample-disc { width: 30px; height: 30px; flex-basis: 30px; }
+}
+
+@media (max-width: 760px) {
+  .atelier-hero + #basis { grid-template-columns: 1fr; }
+  .atelier-hero + #basis .heading { gap: 12px; }
+  .atelier-hero + #basis li {
+    padding-block: 14px;
+    border-left: 0;
+    border-top: 1px solid var(--atelier-rule);
+  }
+
+  .atelier-catalog .direct-chips :is(button, a) { min-height: 62px; }
+
+  .atelier-catalog .direct-product {
+    grid-template-areas: "formats" "product-heading" "photo" "content";
+    grid-template-rows: auto auto auto auto;
+  }
+
+  .atelier-product-heading {
+    min-block-size: 116px;
+    margin-inline: 0;
+    padding: 12px var(--atelier-space) 15px;
+  }
+
+  .atelier-catalog .atelier-product-heading .direct-product-title { min-block-size: 2lh; padding-right: 36px; }
+  .atelier-plant-mark { top: 16px; right: var(--atelier-space); width: 32px; height: 32px; }
+  .atelier-catalog .direct-product-copy { min-block-size: clamp(38rem, calc(48rem - 24vw), 43rem); }
+  .atelier-catalog .direct-product-copy .direct-box-size { grid-template-columns: 1fr; }
+  .atelier-catalog .box-pair-grid { margin-top: 8px; }
+}
+
+@media (pointer: coarse) {
+  .atelier-pointer-hint { display: none; }
+  .atelier-touch-hint { display: inline; }
+}
+
+.atelier-lab.reading {
+  --lab-inset: clamp(18px, 2.8vw, 42px);
+  max-width: none;
+  padding-inline: 0;
+}
+
+.atelier-lab-lead,
+.atelier-lab-spread {
+  grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+}
+
+.atelier-lab-lead {
+  align-items: stretch;
+  margin: 0;
+  padding: var(--lab-inset);
+  border-block: 1px solid var(--atelier-rule);
+}
+
+.atelier-lab-lead .atelier-lab-purpose {
+  margin: 0;
+  padding-left: clamp(20px, 2.8vw, 40px);
+  max-width: 53ch;
+  font: 400 clamp(16px, 1.25vw, 20px)/1.5 var(--atelier-text);
+}
+
+.atelier-lab-reserve { display: grid; min-width: 0; }
+.atelier-lab-reserve > * { grid-area: 1 / 1; }
+.atelier-lab-measure { visibility: hidden; pointer-events: none; }
+.atelier-lab-lead :is(#mix-title,#mix-purpose) { display: grid; align-content: center; }
+
+.atelier-lab .lab-map { margin: 0; }
+.atelier-lab .lab-soil-morph,
+.atelier-lab .lab-soil-morph svg { border-radius: 0; }
+.atelier-lab .lab-map figcaption.atelier-lab-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px 24px;
+  padding: clamp(14px, 1.4vw, 22px) var(--lab-inset) 12px;
+  margin: 0;
+}
+
+.atelier-caption-stack { display: grid; }
+.atelier-caption-stack > div { grid-area: 1 / 1; visibility: hidden; }
+.atelier-caption-stack > div[data-active="true"] { visibility: visible; }
+.atelier-caption-stack h3 { margin: 0; font: 550 clamp(17px, 1.4vw, 23px)/1.22 var(--atelier-display); letter-spacing: -.025em; }
+.atelier-caption-stack p { margin: 6px 0 0; max-width: 46ch; color: var(--atelier-muted); font: 400 15px/1.45 var(--atelier-text); }
+
+.atelier-caption-link {
+  min-height: 44px;
+  margin-top: -10px;
+  padding: 0;
+  border: 0;
+  color: var(--atelier-green);
+  background: transparent;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  font: 500 15px/1.35 var(--atelier-text);
+}
+
+.atelier-lab-spread > .atelier-lab-ingredients {
+  display: block;
+  padding: clamp(20px, 2.8vw, 42px) var(--atelier-space);
+  border-left: 1px solid var(--atelier-rule);
+}
+
+.atelier-lab-ingredients p {
+  margin: 18px 0 14px;
+  color: var(--atelier-muted);
+  font-size: 14px;
+}
+
+.atelier-recipe-group {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(98px, .42fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 2vw, 30px);
+  padding-block: 12px;
+  border-bottom: 1px solid transparent;
+}
+
+.atelier-recipe-group:last-child { border-bottom: 0; }
+
+.atelier-recipe-divider {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--atelier-rule);
+  pointer-events: none;
+}
+
+.atelier-recipe-group:last-child .atelier-recipe-divider { display: none; }
+
+.atelier-recipe-group h3 {
+  margin: 9px 0 0;
+  max-width: 15ch;
+  color: var(--atelier-green);
+  font: 530 15px/1.3 var(--atelier-text);
+}
+
+.atelier-recipe-group ul { list-style: none; margin: 0; padding: 0; }
+
+.atelier-recipe-group .atelier-recipe-line {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--atelier-ink);
+  text-align: left;
+  min-height: 36px;
+  font: 400 16px/1.35 var(--atelier-text);
+}
+
+.atelier-recipe-group button[aria-pressed="true"] {
+  border-color: var(--atelier-green);
+  background: #e5ebe1;
+  color: var(--atelier-green);
+  font-weight: 550;
+}
+
+.atelier-recipe-line span:last-child { white-space: nowrap; }
+
+.atelier-lab-product {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 16px;
+  background: var(--atelier-green);
+  color: var(--atelier-paper);
+  text-decoration: none;
+  font: 550 15px/1.35 var(--atelier-text);
+}
+
+.atelier-lab-return { display: inline-grid; max-width: 100%; }
+
+.atelier-recipe-note { display: none; }
+
+@media (max-width: 700px) {
+  .atelier-recipe-note {
+    display: block;
+    padding: 0 12px 4px;
+    background: #e5ebe1;
+    box-shadow: inset 2px 0 var(--atelier-green);
+    overflow-anchor: none;
+  }
+  .atelier-lab-ingredients .atelier-recipe-note p { margin: 0; font-size: 15px; }
+  .atelier-recipe-note .atelier-caption-link { margin: 0; }
+}
+
+@media (max-width: 760px) {
+  .atelier-lab-lead, .atelier-lab-spread { grid-template-columns: 1fr; }
+  .atelier-lab-lead .atelier-lab-purpose { padding: 0; margin-top: 12px; }
+  .atelier-lab .lab-map figcaption.atelier-lab-caption { grid-template-columns: 1fr; gap: 6px; }
+  .atelier-caption-link { justify-self: start; margin-top: 0; }
+  .atelier-lab-lead :is(#mix-title,#mix-purpose) { align-content: start; }
+  .atelier-lab-spread > .atelier-lab-ingredients { border-left: 0; border-top: 1px solid var(--atelier-rule); }
+  .atelier-lab .atelier-sections { margin-inline: 0; }
+  .atelier-recipe-group { grid-template-columns: 1fr; gap: 4px; padding-block: 8px; }
+  .atelier-recipe-group h3 { max-width: none; }
+  .atelier-recipe-group .atelier-recipe-line { min-height: 44px; }
+  .atelier-lab-return { display: grid; }
+}
+
+.atelier-catalog .direct-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block-start: 1px solid var(--atelier-rule);
+}
+.atelier-catalog .direct-details > :is(.atelier-recipe, .atelier-kit) {
+  display: grid;
+  grid-template-rows: max-content auto;
+  align-content: start;
+  gap: 24px;
+  padding: clamp(22px, 2.45vw, 40px);
+}
+.atelier-catalog .direct-details > .atelier-recipe { background: var(--atelier-paper); }
+.atelier-catalog .direct-details > .atelier-kit { background: #ece7df; }
+.atelier-catalog :is(.atelier-recipe,.atelier-kit) h2 {
+  align-self: start;
+  margin: 0;
+  font: 400 clamp(28px, 2.6vw, 42px)/1.12 var(--atelier-display);
+  letter-spacing: -.035em;
+}
+
+.atelier-recipe #direct-recipe {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: none;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.atelier-recipe-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 74px;
+  padding-block: 6px;
+  font: 400 16px/1.4 var(--atelier-text);
+}
+.atelier-recipe-row + .atelier-recipe-row { border-top: 1px solid var(--atelier-rule); }
+.atelier-recipe-row img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.atelier-recipe-row strong { font-weight: 400; font-variant-numeric: tabular-nums; }
+.atelier-recipe-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 5px;
+  color: var(--atelier-ink);
+  text-underline-offset: .26em;
+}
+.atelier-kit-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+@media (min-width: 980px) {
+  @supports (grid-template-rows: subgrid) {
+    .atelier-catalog .direct-details { grid-template-rows: auto auto; }
+    .atelier-catalog .direct-details > :is(.atelier-recipe, .atelier-kit) {
+      grid-row: 1 / span 2;
+      grid-template-rows: subgrid;
+      row-gap: 28px;
+    }
+    .atelier-catalog .direct-details > .atelier-recipe { grid-column: 1; }
+    .atelier-catalog .direct-details > .atelier-kit { grid-column: 2; }
+  }
+}
+@media (max-width: 979px) {
+  .atelier-catalog .direct-details { grid-template-columns: minmax(0, 1fr); }
+  .atelier-catalog .direct-details > .atelier-kit { border-inline-start: 0; border-top: 1px solid var(--atelier-rule); }
+}
+
+.soil-properties-note {
+  --properties-inset: clamp(18px, 2.6vw, 42px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  border-top: 1px solid var(--atelier-rule);
+  background: var(--atelier-board);
+  color: var(--atelier-ink);
+}
+.soil-properties-note h2 {
+  margin: 0;
+  padding: var(--properties-inset);
+  font: 400 clamp(32px, 3.5vw, 56px)/1.06 var(--atelier-display);
+  letter-spacing: -.035em;
+}
+.soil-properties-note dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.soil-properties-note dl > div {
+  padding: var(--properties-inset);
+  border-inline-start: 1px solid var(--atelier-rule);
+}
+.soil-properties-note dl > div:nth-child(n + 3) { border-top: 1px solid var(--atelier-rule); }
+.soil-properties-note dt {
+  margin-block-end: 8px;
+  font: 500 clamp(19px, 1.6vw, 25px)/1.2 var(--atelier-display);
+}
+.soil-properties-note dd {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--atelier-muted);
+  font: 400 clamp(15px, 1.1vw, 17px)/1.5 var(--atelier-text);
+}
+@media (max-width: 900px) {
+  .soil-properties-note { grid-template-columns: 1fr; }
+  .soil-properties-note dl { border-top: 1px solid var(--atelier-rule); }
+}
+@media (max-width: 620px) {
+  .soil-properties-note dl { grid-template-columns: minmax(0, 1fr); }
+  .soil-properties-note dl > div { border-inline-start: 0; border-bottom: 1px solid var(--atelier-rule); }
+  .soil-properties-note dl > div:nth-child(n + 3) { border-top: 0; }
+  .soil-properties-note dl > div:last-child { border-bottom: 0; }
+}
+
+.atelier-kit-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--atelier-rule);
+}
+.atelier-kit-photo { height: clamp(90px, 9vw, 138px); }
+.atelier-kit-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.atelier-kit-copy h3 { margin: 0 0 6px; font: 450 20px/1.22 var(--atelier-display); }
+.atelier-kit-copy p { max-width: none; margin: 0; font: 400 clamp(15px, 1.12vw, 17px)/1.45 var(--atelier-text); }
+.atelier-kit-item[data-component="diary"] {
+  grid-column: 1 / -1;
+  grid-template-columns: clamp(44px, 5vw, 70px) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 12px 16px;
+  align-items: center;
+}
+.atelier-kit-item[data-component="diary"] .atelier-kit-photo { height: 76px; }
+.atelier-diary-thumbnail { grid-column: 1 / -1; }
+.atelier-diary-preview {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: zoom-in;
+}
+.atelier-diary-paper {
+  display: block;
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--atelier-rule);
+}
+.atelier-diary-paper::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(to right, transparent 47%, rgb(35 29 20 / 3%) 49.4%, rgb(35 29 20 / 11%) 49.95%, rgb(35 29 20 / 1%) 50.3%, transparent 53%);
+}
+.atelier-diary-paper img { display: block; width: 100%; height: auto; }
+.atelier-diary-caption {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--atelier-green);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  font: 500 16px/1.45 var(--atelier-text);
+}
+
+@media (max-width: 600px) {
+  .atelier-kit-item[data-component="diary"] { grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
+  .atelier-kit-item[data-component="diary"] .atelier-kit-photo { display: none; }
+}
+@media (max-width: 540px) {
+  .atelier-catalog .direct-details > :is(.atelier-recipe, .atelier-kit) { padding: 22px 15px; }
+  .atelier-recipe-row { min-height: 68px; }
+  .atelier-kit-list { grid-template-columns: minmax(0, 1fr); }
+  .atelier-kit-item { grid-template-columns: 84px minmax(0, 1fr); gap: 18px; align-items: center; }
+  .atelier-kit-photo { height: 92px; }
+}
+
+@media (max-width: 760px) {
+  body:has(.atelier-header) { width: calc(100% - clamp(24px, 9.23vw, 36px)); }
+
+  .atelier-catalog .direct-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .atelier-catalog .direct-chips :is(button, a) {
+    min-height: 52px;
+    padding: 5px 3px;
+    border-bottom: 1px solid var(--atelier-rule);
+    font-size: 12px;
+  }
+
+  .atelier-catalog #formats-title { font-size: 36px; }
+  .atelier-catalog .direct-chips .atelier-request-link { grid-column: span 2; }
+  .atelier-catalog .direct-chips .atelier-plant-label { min-height: 0; }
+  .atelier-catalog .direct-formats { margin: 0; }
+  .atelier-catalog .direct-details { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+  .atelier-header.atelier-header {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 0;
+    padding: 0;
+    border: 1px solid var(--atelier-rule);
+  }
+
+  .atelier-header .brand {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0;
+    font-size: 24px;
+  }
+
+  .atelier-header nav {
+    grid-area: 2 / 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    width: 100%;
+    margin: 0;
+    border-top: 1px solid var(--atelier-rule);
+  }
+
+  .atelier-header nav a {
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 3px 2px;
+    text-align: center;
+    text-decoration: none;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .atelier-header nav a + a { border-inline-start: 1px solid var(--atelier-rule); }
+
+  .atelier-header nav a[aria-current="page"] {
+    background: var(--atelier-board);
+    box-shadow: inset 0 -2px currentColor;
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+/* Laboratory atlas from the approved handoff. */
+.atelier-lab .component-atlas {
+  padding-top: clamp(44px, 6vw, 90px); margin-top: clamp(44px, 6vw, 96px); border-top: 1px solid var(--atelier-rule);
+}
+.atelier-lab .atlas-intro { margin-bottom: clamp(40px, 5.3vw, 82px); }
+.atelier-lab #glossary-title {
+  font: 300 clamp(40px, 5vw, 77px)/1.04 var(--atelier-display); letter-spacing: -.055em;
+  color: var(--atelier-ink); scroll-margin-top: 24px;
+}
+.atelier-lab .atlas-deck { font: 400 clamp(20px, 2.05vw, 30px)/1.42 var(--atelier-display); letter-spacing: -.023em; max-width: 52ch; margin: 22px 0 0; }
+.atelier-lab .atlas-principles {
+  display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5.2vw, 84px); list-style: none;
+  padding: 0; margin: clamp(24px, 3vw, 48px) 0 22px;
+}
+.atelier-lab .atlas-principles p, .atelier-lab .atlas-direction, .atelier-lab .group-heading p, .atelier-lab .sample-text p {
+  font: 400 clamp(16px, 1.25vw, 19px)/1.62 var(--atelier-text); max-width: 62ch; margin: 0;
+}
+.atelier-lab .atlas-principles strong { font-weight: 600; color: var(--atelier-green); }
+.atelier-lab .atlas-direction { max-width: none; }
+.atelier-lab .atlas-nav { display: flex; flex-wrap: wrap; gap: 0 clamp(18px, 3vw, 48px); margin-top: 8px; }
+.atelier-lab .atlas-nav a {
+  display: inline-flex; align-items: center; min-height: 44px; font: 500 15px/1.4 var(--atelier-text);
+  color: var(--atelier-green); text-decoration: underline; text-underline-offset: 5px;
+}
+.atelier-lab .glossary-group {
+  display: block; padding: 0; border: 0; scroll-margin-top: 22px; margin: clamp(60px, 7.5vw, 120px) 0 0;
+}
+.atelier-lab .glossary-group:first-of-type { margin-top: 0; }
+.atelier-lab .group-heading {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: clamp(24px, 5.2vw, 84px);
+  border-top: 1px solid var(--atelier-rule); padding-top: clamp(18px, 2.1vw, 34px); margin-bottom: clamp(20px, 2.8vw, 44px);
+}
+.atelier-lab .group-heading h3 {
+  max-width: none; color: var(--atelier-green); text-align: left; font: 350 clamp(30px, 3.4vw, 52px)/1.12 var(--atelier-display); letter-spacing: -.048em;
+}
+.atelier-lab .specimen-grid { display: grid; gap: clamp(28px, 4.7vw, 68px) clamp(22px, 3.2vw, 50px); grid-template-columns: repeat(2, minmax(0,1fr)); }
+.atelier-lab .group-foundation .specimen-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.atelier-lab article.glossary-card {
+  display: block; padding: 0; border: 0; position: relative; min-width: 0; scroll-margin-top: 24px;
+}
+.atelier-lab .glossary-card:focus, .atelier-lab .glossary-card:target { outline: none; }
+.atelier-lab .glossary-card:target h4, .atelier-lab .glossary-card:focus-visible h4 {
+  color: var(--atelier-green); text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px;
+}
+.atelier-lab .sample-frame { display: block; overflow: hidden; aspect-ratio: 1.8; background: var(--atelier-board); }
+.atelier-lab .sample-frame img { display: block; object-fit: cover; width: 100%; height: 100%; border-radius: 0; transform: none; }
+.atelier-lab .sample-text { display: block; margin-top: clamp(16px, 1.9vw, 28px); }
+.atelier-lab .sample-text h4 {
+  font: 400 clamp(23px, 2.3vw, 36px)/1.12 var(--atelier-display); letter-spacing: -.04em; text-align: left;
+}
+.atelier-lab .sample-text p { margin-top: 13px; max-width: 57ch; }
+.atelier-lab :is(.group-foundation,.group-water) .glossary-card:first-child {
+  display: grid; grid-column: 1/-1; grid-template-columns: 1.18fr 1fr; align-items: center;
+  gap: clamp(24px, 6vw, 95px); background: var(--atelier-board);
+}
+.atelier-lab :is(.group-foundation,.group-water) .glossary-card:first-child .sample-frame { width: 100%; min-width: 0; aspect-ratio: 1.66; grid-area: auto; align-self: stretch; }
+.atelier-lab :is(.group-foundation,.group-water) .glossary-card:first-child .sample-text {
+  grid-area: auto; margin: 0; padding: 26px clamp(24px, 3.5vw, 55px) 26px 0;
+}
+.atelier-lab :is(.group-foundation,.group-water) .glossary-card:first-child h4 { font-size: clamp(30px, 3.25vw, 51px); }
+.atelier-lab .group-water .glossary-card:first-child { grid-template-columns: 1fr 1.18fr; }
+.atelier-lab .group-water .glossary-card:first-child .sample-frame { grid-column: 2; grid-row: 1; }
+.atelier-lab .group-water .glossary-card:first-child .sample-text { grid-column: 1; grid-row: 1; padding: 26px 0 26px clamp(24px, 3.5vw, 55px); }
+
+.atelier-lab .component-atlas { margin: 0; padding: 0; border-top: 0; }
+.atelier-lab .atlas-intro,
+.atelier-lab .glossary-group { padding: clamp(18px, 2.8vw, 42px); margin: 0; }
+.atelier-lab .glossary-group { border-top: 1px solid var(--atelier-rule); }
+.atelier-lab .group-heading { padding: 0; border: 0; }
+.atelier-lab .atlas-nav { display: flex; padding: 0; }
+.atelier-lab .sample-text { color: var(--atelier-ink); }
+.atelier-lab .sample-text h4 { margin: 0; }
+.atelier-lab .glossary-card:focus-visible { outline: 2px solid var(--atelier-green); outline-offset: 4px; }
+
+@media (max-width: 960px) {
+  .atelier-lab .group-foundation .specimen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .atelier-lab .group-foundation .glossary-card:last-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  .atelier-lab .group-foundation .glossary-card:last-child .sample-text { margin: 0; }
+}
+
+@media (max-width: 700px) {
+  .atelier-lab .atlas-principles { grid-template-columns: 1fr; gap: 15px; }
+  .atelier-lab .atlas-nav { gap: 0 24px; }
+  .atelier-lab .group-heading { display: block; }
+  .atelier-lab .group-heading p { margin-top: 10px; }
+  .atelier-lab .specimen-grid,
+  .atelier-lab .group-foundation .specimen-grid { grid-template-columns: 1fr; gap: 36px; }
+  .atelier-lab :is(.group-foundation, .group-water) .glossary-card:first-child,
+  .atelier-lab .group-foundation .glossary-card:last-child { display: block; }
+  .atelier-lab .group-foundation .glossary-card:last-child .sample-text { margin-top: 16px; }
+  .atelier-lab .group-heading h3 { font-size: 32px; }
+  .atelier-lab .sample-frame { aspect-ratio: 1.95; }
+  .atelier-lab :is(.group-foundation, .group-water) .glossary-card:first-child .sample-frame { aspect-ratio: 1.7; }
+  .atelier-lab :is(.group-foundation, .group-water) .glossary-card:first-child .sample-text { padding: 20px; }
+}

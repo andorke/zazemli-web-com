@@ -43,7 +43,7 @@ describe("sitemap.xml", () => {
     }
   });
 
-  it("не содержит /diary-signup (вход только по QR)", () => {
+  it("не содержит страницу подписки /diary-signup", () => {
     expect(urls.some((u) => u.includes("diary"))).toBe(false);
   });
 
