@@ -424,13 +424,16 @@ test("лаборатория ждёт фото и показывает сост�
     await page.goto("/lab");
     const details = page.locator("#lab-list");
     const map = page.locator("#lab-map image");
+    const ficus = page.locator('button[data-plant="ficus"]');
     const requested = page.waitForRequest(nextImages);
-    await page.locator('button[data-plant="ficus"]').click();
+    await ficus.click();
     await requested;
+    await expect(ficus).toHaveAttribute("aria-busy", "true");
     await expect(page.locator("#mix-title")).toHaveText("Смесь для монстеры");
     await expect(map).toHaveAttribute("href", /soil-monstera\.webp$/);
     await expect(details.getByRole("button", { name: /сфагнум/i })).toBeVisible();
     release();
+    await expect(ficus).not.toHaveAttribute("aria-busy", "true");
     await expect(page.locator("#mix-title")).toHaveText("Смесь для фикуса");
     await expect(map).toHaveAttribute("href", /soil-ficus\.webp$/);
     await expect(details.getByRole("button", { name: /сфагнум/i })).toHaveCount(0);

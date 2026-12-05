@@ -57,14 +57,24 @@ export function PaperLab({ glossary }: { glossary: ReactNode }) {
   const [plant, setPlant] = useState(labPlants[0]);
   useFirstPaperImages("lab", plant.slug);
   const [focused, setFocused] = useState<string>();
+  const [loadingPlant, setLoadingPlant] = useState<Plant["slug"]>();
   const selectionRequest = useRef(0);
+
+  function preparePhoto(entry: Plant) {
+    if (entry.slug !== target.slug) void decodeLabPhoto(entry.slug).catch(() => {});
+  }
 
   async function choose(entry: Plant) {
     const request = ++selectionRequest.current;
-    if (entry.slug === target.slug) return;
+    const loading = entry.slug !== target.slug;
+    setLoadingPlant(loading ? entry.slug : undefined);
+    if (!loading) return;
+
     const before = location.href;
     const photo = await decodeLabPhoto(entry.slug).catch(() => null);
-    if (!photo || request !== selectionRequest.current || location.href !== before) return;
+    if (request !== selectionRequest.current) return;
+    setLoadingPlant(undefined);
+    if (!photo || location.href !== before) return;
 
     const url = new URL(before);
     url.hash = entry.slug;
@@ -124,6 +134,11 @@ export function PaperLab({ glossary }: { glossary: ReactNode }) {
               type="button"
               data-plant={entry.slug}
               aria-pressed={entry.slug === target.slug}
+              aria-busy={loadingPlant === entry.slug || undefined}
+              onFocus={() => preparePhoto(entry)}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") preparePhoto(entry);
+              }}
               onClick={() => void choose(entry)}
             >
               <span className="atelier-plant-label"><img src={paperAsset(`plant-identity/${entry.slug}.svg`)} width={24} height={24} alt="" />{capitalize(entry.name)}</span>

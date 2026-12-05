@@ -905,6 +905,7 @@ body:has(.atelier-header) {
 }
 
 .atelier-lab #lab-plant-picker button {
+  position: relative;
   display: flex;
   justify-content: center;
   min-width: 0;
@@ -931,6 +932,30 @@ body:has(.atelier-header) {
   border-color: var(--plant-color);
   box-shadow: inset 0 -2px var(--plant-color);
   font-weight: 700;
+}
+
+.atelier-lab #lab-plant-picker button[aria-busy="true"] { cursor: progress; }
+
+.atelier-lab #lab-plant-picker button[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: -1px;
+  width: 30%;
+  height: 2px;
+  background: var(--plant-color);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atelier-lab #lab-plant-picker button[aria-busy="true"]::after {
+    animation: lab-picker-loading 700ms ease-in-out infinite alternate;
+  }
+
+  @keyframes lab-picker-loading {
+    from { transform: translateX(0); }
+    to { transform: translateX(233%); }
+  }
 }
 
 .atelier-lab #lab-plant-picker button:focus-visible {
