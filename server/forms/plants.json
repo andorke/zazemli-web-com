@@ -1,0 +1,58 @@
+[
+  {
+    "slug": "monstera",
+    "gen": "монстеры",
+    "availability": {
+      "box": "soon",
+      "soil": "soon"
+    }
+  },
+  {
+    "slug": "ficus",
+    "gen": "фикуса",
+    "availability": {
+      "box": "soon",
+      "soil": "soon"
+    }
+  },
+  {
+    "slug": "anthurium",
+    "gen": "антуриума",
+    "availability": {
+      "box": "soon",
+      "soil": "soon"
+    }
+  },
+  {
+    "slug": "aglaonema",
+    "gen": "аглаонемы",
+    "availability": {
+      "box": "soon",
+      "soil": "soon"
+    }
+  },
+  {
+    "slug": "spathiphyllum",
+    "gen": "спатифиллума",
+    "availability": {
+      "box": "soon",
+      "soil": "soon"
+    }
+  },
+  {
+    "slug": "zamioculcas",
+    "gen": "замиокулькаса",
+    "availability": {
+      "box": "soon",
+      "soil": "soon"
+    }
+  },
+  {
+    "slug": "epipremnum",
+    "gen": "эпипремнума",
+    "availability": {
+      "box": "soon",
+      "soil": "soon"
+    }
+  }
+]

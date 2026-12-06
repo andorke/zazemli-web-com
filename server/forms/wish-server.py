@@ -20,12 +20,14 @@ from uuid import UUID, uuid4
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_COPY = ROOT.parent.parent / 'src/content/paper/launch-copy.json'
+DEFAULT_PLANTS = ROOT / 'plants.json'
 MAX_ATTEMPTS = 6
 LEASE_SECONDS = 30
 MAX_BODY = 8192
 CONSENT_VERSION = '2026-11-16'
+PRODUCT_CONSENT_VERSION = '2026-11-30'
 LOCAL_ORIGINS = {f'http://{host}:{port}' for host in ('localhost', '127.0.0.1') for port in (8422, 8433, 8766)}
-EMAIL_ROUTES = {'/api/waitlist/email': 'waitlist', '/api/diary/subscribe': 'diary'}
+EMAIL_ROUTES = {'/api/waitlist/email': 'waitlist', '/api/diary/subscribe': 'diary', '/api/waitlist/product': 'product'}
 API_ROUTES = {'/api/status', '/api/waitlist/plant', *EMAIL_ROUTES}
 REQUIRED_ENV = ('ZAZEMLI_SENDSAY_ACCOUNT', 'ZAZEMLI_SENDSAY_API_KEY', 'ZAZEMLI_SENDSAY_DIARY_LIST', 'ZAZEMLI_SENDSAY_WAITLIST_LIST')
 
@@ -71,10 +73,11 @@ def normalize_email(value):
 
 
 class Receiver:
-    def __init__(self, site_root=ROOT, db_path=None, env=None, transport=None, copy_path=None):
+    def __init__(self, site_root=ROOT, db_path=None, env=None, transport=None, copy_path=None, plants_path=None):
         self.site_root = Path(site_root).resolve()
         self.db_path = Path(db_path) if db_path is not None else default_db_path(self.site_root)
         self.copy_path = Path(copy_path) if copy_path else self.site_root / 'launch-copy.json'
+        self.plants_path = Path(plants_path) if plants_path else self.site_root / 'plants.json'
         self.env = dict(os.environ if env is None else env)
         self.mode = 'live' if self.env.get('ZAZEMLI_LIVE_EMAIL') == '1' else 'preview'
         self.email_configured = (self.mode == 'live'
@@ -94,6 +97,10 @@ class Receiver:
             db.execute('''CREATE TABLE IF NOT EXISTS plant_requests (
                 request_id TEXT PRIMARY KEY, plant TEXT NOT NULL,
                 plant_key TEXT NOT NULL UNIQUE, created_utc TEXT NOT NULL)''')
+            db.execute('''CREATE TABLE IF NOT EXISTS product_requests (
+                request_id TEXT PRIMARY KEY, plant_slug TEXT NOT NULL,
+                product_format TEXT NOT NULL, created_utc TEXT NOT NULL,
+                UNIQUE(plant_slug, product_format))''')
             db.execute('''CREATE TABLE IF NOT EXISTS consent_records (
                 id INTEGER PRIMARY KEY, purpose TEXT NOT NULL, email TEXT NOT NULL,
                 request_id TEXT NOT NULL DEFAULT '', consent_version TEXT NOT NULL,
@@ -206,35 +213,68 @@ class Receiver:
         return self.mode == 'preview' or (self.email_configured and self.consent_copy() is not None)
 
     def save_email(self, purpose, data, client_ip):
+        is_product = purpose == 'product'
+        purpose = 'waitlist' if is_product else purpose
+        consent_version = PRODUCT_CONSENT_VERSION if is_product else CONSENT_VERSION
         expected = {'email', 'consent_pdn', 'consent_mail', 'consent_version'}
-        if purpose == 'waitlist':
+        product = None
+        if is_product:
+            expected.update(('plant_slug', 'format'))
+            if data.get('format') not in ('box', 'soil'):
+                raise ValueError('format')
+            try:
+                plants = json.loads(self.plants_path.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                return 503, {'error': 'product_unconfigured'}
+            product = next((plant for plant in plants if plant.get('slug') == data.get('plant_slug')), None)
+            if product is None or product.get('availability', {}).get(data['format']) != 'soon':
+                raise ValueError('product')
+        elif purpose == 'waitlist':
             expected.add('requestId')
-        if set(data) - expected or data.get('consent_pdn') is not True or data.get('consent_mail') is not True or data.get('consent_version') != CONSENT_VERSION:
+        if set(data) - expected or data.get('consent_pdn') is not True or data.get('consent_mail') is not True or data.get('consent_version') != consent_version:
             raise ValueError('consent')
         email = normalize_email(data.get('email'))
         request_id = ''
-        if purpose == 'waitlist':
+        if purpose == 'waitlist' and not is_product:
             if not isinstance(data.get('requestId'), str):
                 raise ValueError('requestId')
             request_id = str(UUID(data['requestId']))
         copy = self.consent_copy()
         if copy is None:
             return 503, {'error': 'consent_unconfigured'}
-        if self.mode == 'live' and not self.email_configured:
+        mail_text = copy['consents'][purpose]
+        if is_product:
+            template = copy['consents'].get('product_waitlist')
+            if copy.get('product_version') != PRODUCT_CONSENT_VERSION or not isinstance(template, str) or not template.strip():
+                return 503, {'error': 'consent_unconfigured'}
+            mail_text = template.format(product='бокс' if data['format'] == 'box' else 'грунт', gen=product['gen'])
+        products_field = self.env.get('ZAZEMLI_SENDSAY_PRODUCTS_FIELD', '').strip()
+        if self.mode == 'live' and (not self.email_configured or is_product and not products_field):
             return 503, {'error': 'email_unconfigured'}
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
             plant = None
-            if request_id:
+            if is_product:
+                saved_product = db.execute(
+                    'SELECT request_id FROM product_requests WHERE plant_slug=? AND product_format=?',
+                    (product['slug'], data['format']),
+                ).fetchone()
+                request_id = saved_product['request_id'] if saved_product else str(uuid4())
+                if saved_product is None:
+                    db.execute(
+                        'INSERT INTO product_requests VALUES (?,?,?,?)',
+                        (request_id, product['slug'], data['format'], utc_now()),
+                    )
+            elif request_id:
                 plant = db.execute('SELECT plant FROM plant_requests WHERE request_id = ?', (request_id,)).fetchone()
                 if plant is None:
                     return 404, {'error': 'request_not_found'}
-            row = db.execute('SELECT id, delivery_state FROM consent_records WHERE purpose=? AND email=? AND request_id=? AND consent_version=?', (purpose, email, request_id, CONSENT_VERSION)).fetchone()
+            row = db.execute('SELECT id, delivery_state FROM consent_records WHERE purpose=? AND email=? AND request_id=? AND consent_version=?', (purpose, email, request_id, consent_version)).fetchone()
             duplicate = row is not None
             if row is None:
                 cur = db.execute('''INSERT INTO consent_records
                     (purpose,email,request_id,consent_version,pdn_text,mail_text,created_utc,ip,mode,delivery_state)
-                    VALUES (?,?,?,?,?,?,?,?,?,?)''', (purpose, email, request_id, CONSENT_VERSION, copy['consents']['pdn'], copy['consents'][purpose], utc_now(), client_ip, self.mode, 'preview' if self.mode == 'preview' else 'pending'))
+                    VALUES (?,?,?,?,?,?,?,?,?,?)''', (purpose, email, request_id, consent_version, copy['consents']['pdn'], mail_text, utc_now(), client_ip, self.mode, 'preview' if self.mode == 'preview' else 'pending'))
                 record_id = cur.lastrowid
             else:
                 record_id = row['id']
@@ -255,15 +295,23 @@ class Receiver:
     def sync_record(self, record_id, immediate=False):
         now = time()
         lease = now + LEASE_SECONDS
+        product_keys = None
+        products_field = self.env.get('ZAZEMLI_SENDSAY_PRODUCTS_FIELD', '').strip()
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
             record = db.execute(
-                'SELECT email, purpose, delivery_state FROM consent_records WHERE id=?', (record_id,)
+                'SELECT email, purpose, request_id, delivery_state FROM consent_records WHERE id=?', (record_id,)
             ).fetchone()
             if record is None:
                 return 404
             if record['delivery_state'] == 'delivered':
                 return 201
+            is_product = bool(
+                record['request_id']
+                and db.execute('SELECT 1 FROM product_requests WHERE request_id=?', (record['request_id'],)).fetchone()
+            )
+            if is_product and not products_field:
+                return 503
             claim = db.execute('''UPDATE provider_jobs
                 SET attempts=attempts+1, lease_until=?
                 WHERE record_id=? AND lease_until<=? AND attempts<? AND (next_at<=? OR ?)''',
@@ -271,6 +319,12 @@ class Receiver:
             if not claim.rowcount:
                 return 503
             attempt = db.execute('SELECT attempts FROM provider_jobs WHERE record_id=?', (record_id,)).fetchone()[0]
+            if is_product:
+                requested = db.execute('''SELECT DISTINCT p.product_format, p.plant_slug
+                    FROM consent_records c JOIN product_requests p USING(request_id)
+                    WHERE c.email=? AND c.purpose='waitlist' AND (c.mode='live' OR c.id=?)''',
+                    (record['email'], record_id)).fetchall()
+                product_keys = sorted(row['product_format'] + ':' + row['plant_slug'] for row in requested)
 
         # Запись и аренда видны из другого процесса до сетевого вызова.
         # Установка уже установленной принадлежности к группе повторяема.
@@ -278,7 +332,10 @@ class Receiver:
         group = self.env['ZAZEMLI_SENDSAY_DIARY_LIST' if record['purpose'] == 'diary'
                          else 'ZAZEMLI_SENDSAY_WAITLIST_LIST']
         payload = {'action': 'member.set', 'addr_type': 'email', 'email': record['email'],
+                   'newbie.confirm': 0,
                    'datakey': [['-group.' + group, 'set', '1']]}
+        if product_keys is not None:
+            payload['datakey'].append([products_field, 'set', json.dumps(product_keys)])
         url = 'https://api.sendsay.ru/general/api/v100/json/' + quote(self.env['ZAZEMLI_SENDSAY_ACCOUNT'], safe='')
         headers = {'Content-Type': 'application/json', 'Accept': 'application/json',
                    'Authorization': 'sendsay apikey=' + quote(self.env['ZAZEMLI_SENDSAY_API_KEY'], safe='')}
@@ -363,13 +420,14 @@ def main():
     parser.add_argument('--port', type=int, default=8433)
     parser.add_argument('--db', type=Path, required=True)
     parser.add_argument('--copy', type=Path, default=DEFAULT_COPY)
+    parser.add_argument('--plants', type=Path, default=DEFAULT_PLANTS)
     parser.add_argument('--live', action='store_true')
     parser.add_argument('--preview-origin')
     args = parser.parse_args()
     os.umask(0o077)
     environment = dict(os.environ)
     environment['ZAZEMLI_LIVE_EMAIL'] = '1' if args.live else '0'
-    app = Receiver(db_path=args.db, copy_path=args.copy, env=environment)
+    app = Receiver(db_path=args.db, copy_path=args.copy, plants_path=args.plants, env=environment)
     if args.live and not app.ready:
         parser.exit(1, 'Live: нужны два различных списка Sendsay, ключ, аккаунт и согласия этой версии.\n')
     if not args.live:

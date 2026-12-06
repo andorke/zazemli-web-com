@@ -173,6 +173,8 @@ class ReceiverTests(unittest.TestCase):
         self.assertIn('Authorization', first[1])
         self.assertEqual(first[2]['action'], 'member.set')
         self.assertEqual(first[2]['addr_type'], 'email')
+        self.assertEqual(first[2]['newbie.confirm'], 0)
+        self.assertEqual(second[2]['newbie.confirm'], 0)
         self.assertEqual(first[2]['datakey'], [['-group.waitlist-test', 'set', '1']])
         self.assertEqual(second[2]['datakey'], [['-group.diary-test', 'set', '1']])
         self.assertNotIn('apikey', first[2])
