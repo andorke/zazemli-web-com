@@ -502,7 +502,7 @@ function Purchase({ plant, format }: { plant: Plant; format: Format }) {
           <p className="box-price-heading" id="box-price-heading">
             Объём нового горшка
           </p>
-          <dl className="box-pair-grid" aria-labelledby="box-price-heading" aria-describedby="pot-measure-hint">
+          <dl className="box-pair-grid" aria-labelledby="box-price-heading">
             {plant.volume.map((volume) => {
               const offer = availableOffers.find(
                 (entry) => entry.potVolume === volume,
@@ -534,9 +534,6 @@ function Purchase({ plant, format }: { plant: Plant; format: Format }) {
               );
             })}
           </dl>
-          <p className="pot-measure-hint" id="pot-measure-hint">
-            Измерь горшок по верхнему краю. У горшков одного диаметра объём может различаться.
-          </p>
         </div>
       )}
       <div className="purchase" id={isBox ? "box-purchase" : "soil-purchase"}>

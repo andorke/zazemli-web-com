@@ -78,12 +78,24 @@ describe("JSON-LD статического экспорта", () => {
   );
 
   it.skipIf(!existsSync("out"))(
-    "Product не публикует неподтверждённые предложения",
+    "Product публикует подтверждённые предложения и скрывает неподтверждённые",
     () => {
-      const [product] = typed(join("out", "collectio", "monstera.html"), "Product");
-      expect(product.name).toBe("Бокс для монстеры");
-      expect(product.image).toBe("https://zazemli.com/warm-paper/assets/box-print/box-monstera-960.webp");
-      expect(product.offers).toBeUndefined();
+      const [monstera] = typed(join("out", "collectio", "monstera.html"), "Product");
+      expect(monstera.name).toBe("Бокс для монстеры");
+      expect(monstera.image).toBe("https://zazemli.com/warm-paper/assets/box-print/box-monstera-960.webp");
+      expect(monstera.offers).toEqual([
+        expect.objectContaining({
+          "@type": "Offer",
+          availability: "https://schema.org/InStock",
+          price: 2390,
+          priceCurrency: "RUB",
+          sku: "monstera-box-2-2",
+        }),
+      ]);
+
+      const [anthurium] = typed(join("out", "collectio", "anthurium.html"), "Product");
+      expect(anthurium.name).toBe("Бокс для антуриума");
+      expect(anthurium.offers).toBeUndefined();
     },
   );
 });

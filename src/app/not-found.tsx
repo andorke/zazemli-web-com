@@ -6,7 +6,7 @@ import { MissingContent } from "@/components/sections/paper/reading-content";
 export default function NotFound() {
   return (
     <>
-      <title>Страница не нашлась · ЗАЗЕМЛИ</title>
+      <title>ЗАЗЕМЛИ · Страница не нашлась</title>
       <PaperStyle page="missing" />
       <a className="skip" href="#main">К содержанию</a>
       <DiaryHeader />

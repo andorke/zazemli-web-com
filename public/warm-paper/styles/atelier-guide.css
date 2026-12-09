@@ -642,6 +642,10 @@ dialog.walk-dialog[open] {
   border-top: 0;
   padding-block-start: clamp(18px, 2.8vw, 42px);
 }
+.atelier-guide .guide-collection {
+  border-top: 1px solid var(--faint);
+  margin-bottom: 0;
+}
 .walk-dialog #walk-title { border-bottom: 1px solid var(--faint); padding-bottom: 12px; }
 .walk-dialog .walk-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
 .atelier-guide .cover-read { display: none; }

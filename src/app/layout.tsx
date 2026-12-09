@@ -6,7 +6,7 @@ import { firstPaperFrame } from "@/components/sections/paper/first-frame";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://zazemli.com"),
-  title: { default: "Авторский грунт под твои растения · ЗАЗЕМЛИ", template: "%s · ЗАЗЕМЛИ" },
+  title: { default: "ЗАЗЕМЛИ · Авторский грунт под твои растения", template: "ЗАЗЕМЛИ · %s" },
   description: "Авторский грунт под комнатные растения и боксы для пересадки. Выбери растение, узнай состав смеси и подбери комплект.",
   alternates: { canonical: "/" },
   robots: { index: true, follow: true, "max-image-preview": "large" },

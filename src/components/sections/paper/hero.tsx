@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Образец материала использует локальное макрофото. */
 import { useEffect, useRef, useState } from "react";
-import { findPlant, materialName, paperAsset, regionMaterials, type Zone } from "@/content/paper/catalog";
+import { findPlant, materialName, paperAsset, regionMaterials, type Material, type Zone } from "@/content/paper/catalog";
 import { decodeLabPhoto } from "./motion";
 import { SoilMap } from "./soil-map";
 
@@ -17,6 +17,20 @@ export function PaperHero() {
   const stage = useRef<HTMLDivElement>(null);
   const plant = findPlant(montage[frame])!;
   const material = sample?.zone;
+  const darkMaterials = material === "dark" ? regionMaterials(plant, "dark") : [];
+  const darkNonHumus = darkMaterials.filter((item) => item !== "humus");
+  const resolvedMaterial: Material | null = !material
+    ? null
+    : material !== "dark"
+      ? material
+      : sample?.index === 0 && darkMaterials.includes("humus")
+        ? "humus"
+        : sample?.index === 1 && darkNonHumus.length === 1
+          ? darkNonHumus[0]
+          : null;
+  const darkFallback = material === "dark"
+    ? (sample?.index === 1 && darkNonHumus.length ? darkNonHumus : darkMaterials)
+    : [];
 
   useEffect(() => {
     const photo = stage.current;
@@ -44,7 +58,7 @@ export function PaperHero() {
       timer = window.setTimeout(() => {
         show((index + 1) % montage.length);
         schedule();
-      }, montage[index] === "ficus" ? 6500 : 650);
+      }, montage[index] === "ficus" ? 4000 : 650);
     }
 
     const observer = new IntersectionObserver(([entry]) => {
@@ -121,7 +135,7 @@ export function PaperHero() {
       <div className="hero-bottom">
         <div className="sample-area">
           <div id="sample" aria-live="polite" aria-atomic="true">
-            <div className="sample-inner" key={material ?? "prompt"}>
+            <div className="sample-inner" key={resolvedMaterial ?? (material ? `${material}-${sample?.index ?? 0}` : "prompt")}>
               {!material ? (
                 <>
                   <span className="sample-disc" aria-hidden="true">⊙</span>
@@ -130,13 +144,13 @@ export function PaperHero() {
                     <span className="atelier-touch-hint">Коснись фото.</span>
                   </span>
                 </>
-              ) : material === "dark" ? (
-                <span className="sample-text">{regionMaterials(plant, material).map(materialName).join(" / ")}</span>
-              ) : (
+              ) : resolvedMaterial ? (
                 <>
-                  <img src={paperAsset(`macro-${material}.webp`)} alt="" />
-                  <strong>{materialName(material)}</strong>
+                  <img src={paperAsset(`macro-${resolvedMaterial}.webp`)} alt="" />
+                  <strong>{materialName(resolvedMaterial)}</strong>
                 </>
+              ) : (
+                <span className="sample-text">{darkFallback.map(materialName).join(" / ")}</span>
               )}
             </div>
           </div>

@@ -18,7 +18,7 @@ export function AtelierGuideArticle() {
           </p>
           <div className={"cover-links"}>
             <button type={"button"} id={"walk-start"} aria-haspopup={"dialog"}>
-              {"Пересаживать по шагам"}
+              {"Пошаговый гайд"}
             </button>
             <a className={"book-cta cover-start"} href={"#guide-supplies"}>
               <span className="cover-prepare">К подготовке ↓</span>

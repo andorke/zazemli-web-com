@@ -46,7 +46,6 @@ export function HomeFooter({ home = true }: { home?: boolean } = {}) {
             <ul>
               <li><a href="/terms">Условия использования</a></li>
               <li><a href="/privacy" aria-label="Политика конфиденциальности">Конфиденциальность</a></li>
-              <li><a href="#main">Наверх ↑</a></li>
               <li><CookieSettings /></li>
             </ul>
           </nav>
@@ -54,7 +53,6 @@ export function HomeFooter({ home = true }: { home?: boolean } = {}) {
             <h2>Написать нам</h2>
             <ul>
               <li><a href="mailto:team@zazemli.com">team@zazemli.com</a></li>
-              <li><JourneyLink href="/diary-signup">Подписаться на дневник</JourneyLink></li>
             </ul>
           </section>
         </div>

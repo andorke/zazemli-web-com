@@ -161,10 +161,17 @@ test("семь растений: цены и фото бокса и грунта
     await expect(page.locator(".box-price-pair")).toHaveCount(
       plant.volume.length,
     );
-    await expect(page.locator(".atelier-stock")).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    if (["monstera", "ficus", "zamioculcas"].includes(plant.slug)) {
+      await expect(page.locator(".buy-action")).toHaveAttribute(
+        "href",
+        /https:\/\/www\.ozon\.ru\/product\/.*utm_source=site/,
+      );
+    } else {
+      await expect(page.locator(".atelier-stock")).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+    }
     await page
       .getByRole("button", { name: "Только грунт", exact: true })
       .click();
@@ -720,7 +727,7 @@ test("документы и отзыв согласия доступны из п
   ).toBeVisible();
 });
 
-test("основные страницы помещаются в экран, ссылка на дневник есть в подвале", async ({
+test("основные страницы помещаются в экран, ссылки на дневник нет в шапке и подвале", async ({
   page,
   request,
 }) => {
@@ -740,7 +747,7 @@ test("основные страницы помещаются в экран, сс
       ),
     ).toBeTruthy();
     await expect(page.locator('header a[href="/diary-signup"]')).toHaveCount(0);
-    await expect(page.locator('footer a[href="/diary-signup"]')).toHaveCount(1);
+    await expect(page.locator('footer a[href="/diary-signup"]')).toHaveCount(0);
   }
   const sitemap = await request.get("/sitemap.xml");
   expect(await sitemap.text()).not.toContain("/diary-signup");

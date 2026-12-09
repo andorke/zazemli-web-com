@@ -21,7 +21,7 @@ describe("UTM на исходящих ссылках бренда", () => {
 
   const externalHrefs = (file: string): string[] =>
     [...readFileSync(file, "utf8").matchAll(/href="(https?:\/\/[^"]+)"/g)]
-      .map((match) => match[1])
+      .map((match) => match[1].replaceAll("&amp;", "&"))
       .filter((href) => !href.startsWith("https://zazemli.com"));
 
   const isBrand = (href: string): boolean =>

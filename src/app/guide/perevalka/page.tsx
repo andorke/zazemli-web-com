@@ -9,7 +9,7 @@ import { ui, voice } from "../../fonts";
 import "../../globals.css";
 
 export const metadata: Metadata = {
-  title: { absolute: "Перевалка растения · гайд · ЗАЗЕМЛИ" },
+  title: { absolute: "ЗАЗЕМЛИ · Перевалка растения · гайд" },
   description: "Перевалка комнатного растения: ком не разбираем, обновляем землю вокруг и сверху. Маршрут гайда ЗАЗЕМЛИ.",
   alternates: { canonical: "/guide/perevalka" },
   openGraph: openGraphFor("/guide/perevalka"),

@@ -3,7 +3,7 @@
     "slug": "monstera",
     "gen": "монстеры",
     "availability": {
-      "box": "soon",
+      "box": "available",
       "soil": "soon"
     }
   },
@@ -11,7 +11,7 @@
     "slug": "ficus",
     "gen": "фикуса",
     "availability": {
-      "box": "soon",
+      "box": "available",
       "soil": "soon"
     }
   },
@@ -43,7 +43,7 @@
     "slug": "zamioculcas",
     "gen": "замиокулькаса",
     "availability": {
-      "box": "soon",
+      "box": "available",
       "soil": "soon"
     }
   },

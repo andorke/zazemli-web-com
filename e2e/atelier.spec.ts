@@ -126,7 +126,7 @@ test("Ателье: выбор растения и формата держит �
 test("Ателье: гайд читает по шагам и возвращает фокус", async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name === "mobile";
   await page.goto(isMobile ? "/guide" : "/guide#peresadka/things");
-  const opener = page.getByRole("button", { name: "Пересаживать по шагам" });
+  const opener = page.getByRole("button", { name: "Пошаговый гайд" });
   if (isMobile) await opener.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Шаг 1 из 10");

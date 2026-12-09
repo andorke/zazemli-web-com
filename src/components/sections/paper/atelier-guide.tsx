@@ -30,7 +30,14 @@ const savedStep = "zazemli-guide-step";
 const cardIndex = (key: string | null) => cards.findIndex(([id]) => id === key);
 
 function currentStep() {
-  return location.hash.startsWith(prefix) ? cardIndex(location.hash.slice(prefix.length)) : -1;
+  if (location.hash.startsWith(prefix)) return cardIndex(location.hash.slice(prefix.length));
+  const query = new URLSearchParams(location.search);
+  const requested = query.get("step") ?? query.get("walk");
+  if (!requested) return -1;
+  const byKey = cardIndex(requested);
+  if (byKey >= 0) return byKey;
+  if (requested === "1" || requested === "true" || requested === "start") return 0;
+  return -1;
 }
 
 export function AtelierGuide({ children }: { children: ReactNode }) {

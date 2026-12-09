@@ -11,8 +11,8 @@ export function DiaryContent() {
         <p className="subscription-label">Подписка на письма</p>
         <h1 id="subscription-title">Дневник растения</h1>
         <p className="subscription-intro">
-          Семь личных писем от Насти к бумажному дневнику ЗАЗЕМЛИ. О поливе,
-          подкормках и заботе о растении в разные сезоны.
+          Семь личных писем от Насти, основательницы ЗАЗЕМЛИ. О секретах,
+          находках и заботе о растении в разные сезоны.
         </p>
         <div data-diary-mount="">
           <EmailForm purpose="diary" />
