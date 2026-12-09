@@ -1475,6 +1475,9 @@ body:has(.atelier-header) {
   .atelier-catalog .atelier-product-heading .direct-product-title { min-block-size: 2lh; padding-right: 36px; }
   .atelier-plant-mark { top: 16px; right: var(--atelier-space); width: 32px; height: 32px; }
   .atelier-catalog .direct-product-copy { min-block-size: clamp(38rem, calc(48rem - 24vw), 43rem); }
+  .atelier-catalog .purchase { margin-top: 24px; }
+  .atelier-catalog .purchase .buy-action { width: 100%; }
+  .atelier-catalog .direct-kit-slot { margin-top: auto; padding-top: 17px; }
   .atelier-catalog .direct-product-copy .direct-box-size { grid-template-columns: 1fr; }
   .atelier-catalog .box-pair-grid { margin-top: 8px; }
 }
