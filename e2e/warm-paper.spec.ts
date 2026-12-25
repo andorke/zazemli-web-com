@@ -45,7 +45,7 @@ test("первый экран Ателье меняет раскладки вн�
   await expect(photo).toHaveAttribute("href", /soil-zamioculcas\.webp$/);
   expect(await stage.locator("#stage").boundingBox()).toEqual(frame);
   await expect(stage.locator("canvas")).toHaveCount(0);
-  await expect(stage.getByRole("link", { name: /Выбрать бокс/ })).toHaveAttribute("href", "#formats");
+  await expect(stage.getByRole("link", { name: /Выбрать грунт/ })).toHaveAttribute("href", "#formats");
 });
 
 test("быстрый выбор в лаборатории перенаправляет уже начатый морф", async ({ page }) => {

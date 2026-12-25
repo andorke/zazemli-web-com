@@ -75,38 +75,48 @@ export type Offer = {
   plant: PlantSlug;
   format: Format;
   potVolume?: string;
-  packageVolume?: string;
+  packageVolume: string;
   priceRub: number;
   url: string;
   inStock: boolean;
   checkedAt: string;
 };
 
-// Объём нового горшка сверяем с заголовком и обложкой конкретной карточки Ozon.
-export const potDiameters = { "1,2": "12–13", "2,2": "15–16", "3,5": "18–21" } as const;
-
-export function readPot(value: string | null) {
-  const volume = value?.replace(".", ",");
-  return volume && Object.hasOwn(potDiameters, volume) ? volume : undefined;
-}
-
-function boxOffer(plant: PlantSlug, potVolume: keyof typeof potDiameters, url: string): Offer {
-  return {
-    id: `${plant}-box-${potVolume.replace(",", "-")}`,
-    plant, format: "box", potVolume, priceRub: boxPrice[potVolume], url,
-    inStock: true, checkedAt: "2026-12-25",
-  };
-}
-
-// Первым идёт размер, выбранный при прямом входе без параметра pot.
+// Только сверенные предложения из кабинета продавца.
 export const offers: readonly Offer[] = [
-  boxOffer("monstera", "2,2", "https://www.ozon.ru/product/zazemli-monsteru-nabor-dlya-peresadki-v-gorshok-na-2-2-l-produmano-vse-ot-peresadki-do-zaboty-na-6576210168/"),
-  boxOffer("monstera", "3,5", "https://www.ozon.ru/product/zazemli-monsteru-nabor-dlya-peresadki-v-gorshok-na-3-5-l-produmano-vse-ot-peresadki-do-zaboty-na-6576177527/"),
-  boxOffer("ficus", "3,5", "https://www.ozon.ru/product/zazemli-fikus-nabor-dlya-peresadki-v-gorshok-na-3-5-l-produmano-vse-ot-peresadki-do-zaboty-na-6576052793/"),
-  boxOffer("ficus", "2,2", "https://www.ozon.ru/product/zazemli-fikus-nabor-dlya-peresadki-v-gorshok-na-2-2-l-produmano-vse-ot-peresadki-do-zaboty-na-6574930895/"),
-  boxOffer("zamioculcas", "2,2", "https://www.ozon.ru/product/zazemli-zamiokulkas-nabor-dlya-peresadki-v-gorshok-na-2-2-l-produmano-vse-ot-peresadki-do-zaboty-na-6576323190/"),
-  boxOffer("zamioculcas", "1,2", "https://www.ozon.ru/product/zazemli-zamiokulkas-nabor-dlya-peresadki-v-gorshok-na-1-2-l-produmano-vse-ot-peresadki-do-zaboty-na-6576350630/"),
-  boxOffer("zamioculcas", "3,5", "https://www.ozon.ru/product/zazemli-zamiokulkas-nabor-dlya-peresadki-v-gorshok-na-3-5-l-produmano-vse-ot-peresadki-do-zaboty-na-6576294124/"),
+  {
+    id: "monstera-box-2-2",
+    plant: "monstera",
+    format: "box",
+    potVolume: "2,2",
+    packageVolume: "2,2 л",
+    priceRub: 2390,
+    url: "https://www.ozon.ru/product/zazemli-grunt-2-2-l-1-sht-dlya-dekorativno-listvennyh-kultur-dlya-stimulyatsii-rosta-i-pitaniya-6576210168/",
+    inStock: true,
+    checkedAt: "2026-12-07",
+  },
+  {
+    id: "ficus-box-3-5",
+    plant: "ficus",
+    format: "box",
+    potVolume: "3,5",
+    packageVolume: "3 л",
+    priceRub: 2890,
+    url: "https://www.ozon.ru/product/zazemli-grunt-3-l-1-sht-dlya-dekorativno-listvennyh-kultur-dlya-stimulyatsii-rosta-i-pitaniya-6574930895/",
+    inStock: true,
+    checkedAt: "2026-12-07",
+  },
+  {
+    id: "zamioculcas-box-2-2",
+    plant: "zamioculcas",
+    format: "box",
+    potVolume: "2,2",
+    packageVolume: "2,2 л",
+    priceRub: 2390,
+    url: "https://www.ozon.ru/product/zazemli-grunt-2-2-l-1-sht-dlya-dekorativno-listvennyh-kultur-dlya-stimulyatsii-rosta-i-pitaniya-6576323190/",
+    inStock: true,
+    checkedAt: "2026-12-07",
+  },
 ];
 
 export function offerLink(offer: Offer | undefined) {

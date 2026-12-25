@@ -90,15 +90,6 @@ describe("JSON-LD статического экспорта", () => {
           price: 2390,
           priceCurrency: "RUB",
           sku: "monstera-box-2-2",
-          url: expect.stringContaining("6576210168/"),
-        }),
-        expect.objectContaining({
-          "@type": "Offer",
-          availability: "https://schema.org/InStock",
-          price: 2890,
-          priceCurrency: "RUB",
-          sku: "monstera-box-3-5",
-          url: expect.stringContaining("6576177527/"),
         }),
       ]);
 

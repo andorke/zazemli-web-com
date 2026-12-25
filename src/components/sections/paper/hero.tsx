@@ -128,9 +128,9 @@ export function PaperHero() {
     <section className="hero atelier-hero" aria-labelledby="hero-title">
       <div className="hero-copy">
         <h1 id="hero-title"><span>Заземли растение.</span> <span>Заземли себя.</span></h1>
-        <p className="hero-product">Боксы для пересадки комнатных растений.</p>
+        <p className="hero-product">Авторский грунт под твои растения.</p>
         <hr className="hero-rule" />
-        <p className="hero-lead">Грунт для твоего растения, дренаж и дневник на год.</p>
+        <p className="hero-lead">Корням есть что пить и чем дышать</p>
       </div>
       <div className="hero-bottom">
         <div className="sample-area">
@@ -156,7 +156,7 @@ export function PaperHero() {
           </div>
         </div>
         <div className="hero-actions">
-          <a className="action light" href="#formats">Выбрать бокс <span aria-hidden="true">↓</span></a>
+          <a className="action light" href="#formats">Выбрать грунт <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       <div className="material-stage" id="stage" ref={stage} data-plant={plant.slug}>

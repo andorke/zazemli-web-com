@@ -19,7 +19,7 @@ export const firstPaperFrame = String.raw`(() => {
     const requested = path === "/" ? new URLSearchParams(location.search).get("plant") : path.split("/").pop();
     const plant = plants.includes(requested) ? requested : "monstera";
     const format = location.hash === "#soils" ? "soil" : "box";
-    if (format === "soil" || new URLSearchParams(location.search).has("pot") || (path === "/" && plant !== "monstera")) {
+    if (format === "soil" || (path === "/" && plant !== "monstera")) {
       data.paperWaitingFor = "catalog-" + plant + "-" + format;
     }
   }
