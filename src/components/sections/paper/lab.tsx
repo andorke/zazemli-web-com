@@ -12,6 +12,7 @@ import {
   paperAsset,
   plants,
   regionMaterials,
+  readPot,
   type Material,
   type Plant,
   type Zone,
@@ -222,6 +223,11 @@ function LabRecipe({ plant, target, onRead, onSettled }: {
   onSettled: (plant: Plant) => void;
 }) {
   const [selection, setSelection] = useState<{ plant: Plant; material: Material | null; inline?: boolean }>();
+  const search = useSyncExternalStore(subscribe, () => location.search, () => "");
+  const params = new URLSearchParams(search);
+  const fromBox = params.get("box") === plant.slug;
+  const pot = readPot(params.get("pot"));
+  const returnTo = fromBox ? `/collectio/${plant.slug}${pot ? "?pot=" + pot.replace(",", ".") : ""}#boxes` : `/?plant=${plant.slug}#soils`;
   const activeSelection = selection?.plant === plant ? selection : undefined;
   const picked = activeSelection?.material;
   const ingredients = Object.entries(plant.recipe) as [Material, number][];
@@ -341,9 +347,9 @@ function LabRecipe({ plant, target, onRead, onSettled }: {
             <JourneyLink
               className="atelier-lab-product"
               id="lab-product"
-              href={`/?plant=${plant.slug}#soils`}
+              href={returnTo}
               onClick={() => reachGoal("lab-to-collectio", { plant_slug: plant.slug })}
-            >Грунт для {plant.gen} в коллекции <span aria-hidden="true">→</span></JourneyLink>
+            >{fromBox ? `Вернуться к боксу для ${plant.gen}` : `Грунт для ${plant.gen} в коллекции`} <span aria-hidden="true">→</span></JourneyLink>
           </div>
         </aside>
       </div>
