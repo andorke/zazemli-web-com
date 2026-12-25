@@ -26,7 +26,7 @@ export function PaperStyle({
       )}
       <link rel="stylesheet" href="/warm-paper/styles/atelier.css" precedence="atelier" />
       {page === "home" && (
-        <link rel="stylesheet" href="/warm-paper/styles/box.css?v=1" precedence="atelier-box" />
+        <link rel="stylesheet" href="/warm-paper/styles/box.css?v=2" precedence="atelier-box" />
       )}
     </>
   );
